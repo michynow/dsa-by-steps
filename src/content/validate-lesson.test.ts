@@ -51,7 +51,7 @@ const baseLesson: Lesson = {
       id: 'arrange-it',
       kind: 'explain',
       events: [],
-      check: { kind: 'order', id: 'arrange', structureId: 'numbers', correct: ['first', 'second'] },
+      check: { kind: 'order', id: 'arrange', structureId: 'numbers', correct: ['second', 'first'] },
     },
   ],
 };
@@ -378,7 +378,7 @@ describe('validateLessonContent', () => {
       kind: 'order',
       id: 'arrange',
       structureId: 'numbers',
-      correct: ['first'],
+      correct: ['second', 'first'],
     };
     const content = withSteps([stepAt(0), stepAt(1), { ...stepAt(2), check: arrange }, stepAt(3)]);
     expect(validate(content)).toEqual([
@@ -429,7 +429,9 @@ describe('validateLessonContent: Check targets', () => {
         check: { kind: 'order', id: 'arrange', structureId: 'numbers', correct: ['first'] },
       },
     ]);
-    expect(validate(content)).toEqual([]);
+    expect(validate(content)).toEqual([
+      { code: 'order-already-correct', step: stepAt(3).id, check: 'arrange' },
+    ]);
   });
 
   it('reports an Order element missing from its Structure', () => {
