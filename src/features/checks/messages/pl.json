@@ -12,5 +12,9 @@
   "header": "Twoja kolej · Sprawdzian",
   "misses": "Pomyłki {count} z {max}",
   "doneCorrect": "Dobrze",
-  "doneRevealed": "Pokazano odpowiedź"
+  "doneRevealed": "Pokazano odpowiedź",
+  "orderHint": "Przeciągnij elementy we właściwej kolejności albo użyj przycisków ze strzałkami, a potem sprawdź odpowiedź.",
+  "moveUp": "Przesuń {item} w górę",
+  "moveDown": "Przesuń {item} w dół",
+  "moved": "{item} jest teraz na pozycji {position}."
 }

@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { checkKey, lessonKey } from '@/domain';
+import { checkKey, emptyScene, lessonKey } from '@/domain';
 import type { Check, CheckState } from '@/domain';
 import {
   createMemoryProgressRepository,
@@ -18,7 +18,6 @@ const predict: Check = {
   id: 'p1',
   correct: { structureId: 's', elementId: 'e2' },
 };
-const order: Check = { kind: 'order', id: 'o1', structureId: 's', correct: ['e1', 'e2'] };
 const e1 = { structureId: 's', elementId: 'e1' };
 const e2 = { structureId: 's', elementId: 'e2' };
 
@@ -28,7 +27,7 @@ function mount(store: ReturnType<typeof createProgressStore>, check: Check) {
   }
   return renderHook(
     () => ({
-      session: useCheckSession(lesson, check),
+      session: useCheckSession(lesson, check, emptyScene),
       stored: useProgress((p) => p.checks[checkKey(lesson, check.id)]),
     }),
     { wrapper },
@@ -282,7 +281,7 @@ describe('useCheckSession moving between Checks', () => {
     const first: { readonly check: Check } = { check: choice };
     const { result, rerender } = renderHook(
       ({ check }: { readonly check: Check }) => ({
-        session: useCheckSession(lesson, check),
+        session: useCheckSession(lesson, check, emptyScene),
         stored: useProgress((p) => p.checks[checkKey(lesson, predict.id)]),
       }),
       { wrapper, initialProps: first },
@@ -295,23 +294,5 @@ describe('useCheckSession moving between Checks', () => {
       result.current.session.submit();
     });
     expect(result.current.stored).toEqual({ misses: 1, status: 'open' });
-  });
-});
-
-describe('useCheckSession order', () => {
-  it('is settled with no selection and ignores everything', () => {
-    const { result } = setup(order);
-    act(() => {
-      result.current.session.choose('a');
-      result.current.session.select(e1);
-      result.current.session.submit();
-      result.current.session.reveal();
-    });
-    expect({
-      settled: result.current.session.settled,
-      pending: result.current.session.pending,
-      selection: result.current.session.selection,
-      stored: result.current.stored,
-    }).toEqual({ settled: true, pending: null, selection: undefined, stored: undefined });
   });
 });

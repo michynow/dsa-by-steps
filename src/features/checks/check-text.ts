@@ -17,6 +17,10 @@ export interface CheckText {
   readonly misses: string;
   readonly doneCorrect: string;
   readonly doneRevealed: string;
+  readonly orderHint: string;
+  readonly moveUp: string;
+  readonly moveDown: string;
+  readonly moved: string;
 }
 
 export const checkText: MessageBundle<CheckText> = { en, pl };
