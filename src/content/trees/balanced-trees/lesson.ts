@@ -159,7 +159,10 @@ export const balancedTreesLesson: Lesson = {
     {
       id: 'rotate-right',
       kind: 'explain',
-      events: [...rotateRight('left-heavy', 'l50', 'l30', 'l40', null), mark('left-heavy', 'l30', 'done')],
+      events: [
+        ...rotateRight('left-heavy', 'l50', 'l30', 'l40', null),
+        mark('left-heavy', 'l30', 'done'),
+      ],
       check: {
         kind: 'order',
         id: 'in-order-of-the-shelf',

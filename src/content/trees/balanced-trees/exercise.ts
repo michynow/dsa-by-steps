@@ -48,7 +48,11 @@ export const isBalancedExercise: Exercise = {
     shelfOf('empty-shelf', [], true),
     shelfOf('chain-of-three', [10, null, 20, null, 30], false),
     shelfOf('one-level-off', [20, 10, 30, 5], true),
-    shelfOf('ragged-below-an-even-top', [50, 30, 70, 20, null, null, 80, 10, null, null, 90], false),
+    shelfOf(
+      'ragged-below-an-even-top',
+      [50, 30, 70, 20, null, null, 80, 10, null, null, 90],
+      false,
+    ),
   ],
   hiddenTests: [
     shelfOf('single-book', [7], true),
