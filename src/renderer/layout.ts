@@ -8,6 +8,7 @@ import type {
   StructureKind,
 } from '@/domain';
 import { markersAbove, tallestStack } from './markers';
+import { arrangeTree } from './tree-layout';
 import type { MarkerMap } from './markers';
 import {
   BUCKET_INDEX_WIDTH,
@@ -273,7 +274,7 @@ function arrangeMap(
   };
 }
 
-function arrange(structure: Structure, room: number, y: number): Arranged {
+function arrange(structure: Structure, room: number, y: number, markers: MarkerMap): Arranged {
   const x = PADDING;
   switch (structure.kind) {
     case 'array':
@@ -291,14 +292,17 @@ function arrange(structure: Structure, room: number, y: number): Arranged {
       );
     case 'hash-map':
       return arrangeMap(structure, room, y, x);
+    case 'tree':
+      return arrangeTree(structure, room, y, x, markers);
   }
 }
 
 export function layoutScene(scene: Scene): SceneLayout {
   let cursor = PADDING;
   const structures = scene.structures.map((structure): StructureLayout => {
-    const room = markerRoom(markersAbove(scene, structure));
-    const arranged = arrange(structure, room, cursor);
+    const markers = markersAbove(scene, structure);
+    const room = markerRoom(markers);
+    const arranged = arrange(structure, room, cursor, markers);
     const layout = { id: structure.id, kind: structure.kind, x: PADDING, y: cursor, ...arranged };
     cursor += arranged.height + STRUCTURE_GAP;
     return layout;

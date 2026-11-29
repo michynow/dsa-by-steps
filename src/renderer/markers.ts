@@ -25,6 +25,7 @@ function structureTags(structure: Structure): readonly (readonly [ElementId, Str
     case 'array':
     case 'stack':
     case 'hash-map':
+    case 'tree':
       return [];
   }
 }

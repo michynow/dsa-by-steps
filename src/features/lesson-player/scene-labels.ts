@@ -10,6 +10,8 @@ export function sceneLabelsOf({ stage }: LessonPlayerMessages): SceneLabels {
     front: stage.front,
     back: stage.back,
     nullLink: stage.nullLink,
+    root: stage.root,
+    children: stage.children,
     empty: stage.empty,
     bucket: stage.bucket,
     index: stage.index,

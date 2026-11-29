@@ -13,6 +13,7 @@
       "linked-list": "Linked list",
       "stack": "Stack",
       "queue": "Queue",
+      "tree": "Tree",
       "hash-map": "Hash map"
     },
     "tone": {
@@ -26,6 +27,8 @@
     "front": "front",
     "back": "back",
     "nullLink": "null",
+    "root": "root",
+    "children": "children",
     "empty": "empty",
     "bucket": "Bucket",
     "index": "Index"

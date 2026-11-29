@@ -45,7 +45,9 @@ export function LinkLayer({ structures }: LinkLayerProps): ReactElement {
               d={d}
               pathLength={1}
               style={{ d: `path("${d}")` }}
-              markerEnd={link.to === null ? undefined : `url(#${arrowId})`}
+              markerEnd={
+                link.to === null || structure.kind === 'tree' ? undefined : `url(#${arrowId})`
+              }
             />
           );
         }),
