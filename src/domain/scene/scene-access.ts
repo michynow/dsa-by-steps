@@ -22,6 +22,8 @@ export const isQueue: KindGuard<Extract<Structure, { kind: 'queue' }>> = (s) => 
 export const isHashMap: KindGuard<Extract<Structure, { kind: 'hash-map' }>> = (s) =>
   s.kind === 'hash-map';
 
+export const isTree: KindGuard<Extract<Structure, { kind: 'tree' }>> = (s) => s.kind === 'tree';
+
 export function elementIdsOf(structure: Structure): readonly ElementId[] {
   switch (structure.kind) {
     case 'array':
@@ -33,6 +35,8 @@ export function elementIdsOf(structure: Structure): readonly ElementId[] {
       return structure.items.map((item) => item.id);
     case 'hash-map':
       return structure.buckets.flatMap((bucket) => bucket.map((entry) => entry.id));
+    case 'tree':
+      return structure.nodes.map((node) => node.id);
   }
 }
 

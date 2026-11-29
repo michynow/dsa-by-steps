@@ -19,6 +19,12 @@ export interface ListNode {
   readonly next: ElementId | null;
 }
 
+export interface TreeNode {
+  readonly id: ElementId;
+  readonly value: Primitive;
+  readonly children: readonly (ElementId | null)[];
+}
+
 export interface Entry {
   readonly id: ElementId;
   readonly key: Primitive;
@@ -51,6 +57,12 @@ export type Structure =
       readonly kind: 'hash-map';
       readonly id: StructureId;
       readonly buckets: readonly (readonly Entry[])[];
+    }
+  | {
+      readonly kind: 'tree';
+      readonly id: StructureId;
+      readonly nodes: readonly TreeNode[];
+      readonly root: ElementId | null;
     };
 
 export type StructureKind = Structure['kind'];
@@ -137,6 +149,24 @@ export type StepEvent =
       readonly entry: Entry;
     }
   | { readonly type: 'remove-entry'; readonly target: ElementRef }
+  | {
+      readonly type: 'add-tree-node';
+      readonly structureId: StructureId;
+      readonly node: TreeNode;
+    }
+  | { readonly type: 'remove-tree-node'; readonly target: ElementRef }
+  | {
+      readonly type: 'set-child';
+      readonly structureId: StructureId;
+      readonly parent: ElementId;
+      readonly slot: number;
+      readonly child: ElementId | null;
+    }
+  | {
+      readonly type: 'set-root';
+      readonly structureId: StructureId;
+      readonly root: ElementId | null;
+    }
   | { readonly type: 'point'; readonly pointer: Pointer }
   | {
       readonly type: 'move-pointer';
