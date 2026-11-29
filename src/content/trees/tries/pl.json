@@ -1,0 +1,165 @@
+{
+  "title": "Drzewa prefiksowe",
+  "story": {
+    "title": "Wyszukiwarka w sklepie",
+    "summary": "Wyszukiwarka w sklepie internetowym podpowiada dokończenia po każdym naciśnięciu klawisza: wpisz `ca`, a zaproponuje `car`, `card`, `care` i `cat`. Sprawdzanie każdego słowa z katalogu po każdym klawiszu robi się wolne, gdy katalog rośnie, więc słowa trafiają do struktury, w której wpisany początek od razu prowadzi do pasujących słów."
+  },
+  "uses": [
+    {
+      "title": "Autouzupełnianie",
+      "body": "Wyszukiwarki, wiersze poleceń i edytory kodu podpowiadają dokończenia, szukając wpisanego prefiksu i wypisując to, co leży pod nim. Częstym indeksem do tego jest trie albo jego skompresowana wersja, zwana drzewem radix, często z licznikiem lub oceną przy każdym słowie, żeby uszeregować podpowiedzi."
+    },
+    {
+      "title": "Tablice routingu IP",
+      "body": "Router wysyła pakiet trasą, której prefiks adresu pasuje do adresu docelowego na największej liczbie bitów. To przejście w dół drzewa prefiksowego po bitach adresu, a prawdziwe routery używają jego skompresowanych odmian, żeby tablica była mała, a wyszukiwanie szybkie."
+    },
+    {
+      "title": "Gry słowne i sprawdzanie pisowni",
+      "body": "Program rozwiązujący grę taką jak Boggle idzie po drzewie prefiksowym słownika, gdy wydłuża ścieżkę liter, i porzuca ją, gdy żadne słowo nie zaczyna się od dotychczasowych liter. To odcina większość przeszukiwania bez porównywania każdego kandydata z całą listą słów."
+    },
+    {
+      "title": "Routery adresów URL",
+      "body": "Niektóre frameworki webowe dopasowują ścieżkę żądania do tras za pomocą drzewa radix. Wyszukiwanie idzie po kolejnych segmentach ścieżki, więc jego koszt zależy od długości ścieżki, a nie od liczby tras w aplikacji."
+    }
+  ],
+  "whenNot": "Drzewo prefiksowe zużywa węzeł i tablicę dzieci na każdy różny prefiks, więc dla słów, które mało się pokrywają, zajmuje więcej pamięci niż zwykłe napisy, a przechodzenie po wskaźnikach w pamięci jest wolniejsze niż przeglądanie tablicy. Jeśli pytasz tylko, czy dokładnie takie słowo istnieje, zbiór haszowany odpowiada w czasie około `O(L)` dla słowa o długości `L`, przy dużo mniejszym zużyciu pamięci. Jeśli lista jest stała, a chcesz słów zaczynających się od prefiksu, posortowana tablica znajduje pierwsze dopasowanie wyszukiwaniem binarnym w `O(L log n)` porównań i czyta kolejne dopasowania. Wybierz drzewo prefiksowe, gdy słowa są dodawane z czasem, przeważają zapytania o prefiks, a wiele słów ma wspólne początki.",
+  "outcomes": {
+    "insert-a-word": "Wstawić słowo do drzewa prefiksowego, używając ponownie węzłów wspólnego prefiksu",
+    "walk-a-prefix": "Przejść wpisanym prefiksem w dół do węzła, w którym kończy się wyszukiwanie",
+    "tell-prefix-from-word": "Odróżnić zapisane słowo od prefiksu, który tylko leży na drodze do słowa",
+    "collect-completions": "Wypisać dokończenia pod węzłem w kolejności przechodzenia w głąb",
+    "weigh-the-memory": "Powiedzieć, co decyduje o rozmiarze drzewa prefiksowego i kiedy lepszy jest zbiór haszowany albo posortowana tablica"
+  },
+  "steps": {
+    "overview": {
+      "title": "Słowa zapisane na wspólnych ścieżkach",
+      "caption": "[[trie]] (drzewo prefiksowe) zapisuje słowa znak po znaku: każdy węzeł zawiera jeden znak, a każde słowo to ścieżka od korzenia w dół do oznaczonego węzła. Słowa, które zaczynają się tak samo, dzielą początek ścieżki. Rysunek pokazuje gotowy przykład ze słowami `car`, `card`, `care`, `cat` i `dog`, gdzie oznaczone węzły to ostatnie litery słów."
+    },
+    "the-problem": {
+      "title": "Podpowiadaj, gdy klient pisze",
+      "caption": "Wyszukiwarka w sklepie podpowiada dokończenia po każdym naciśnięciu klawisza. Sprawdzanie każdego słowa z katalogu przez `startsWith` powtarza pracę, bo słowa takie jak `car`, `card` i `care` zaczynają się tak samo i są porównywane raz za razem. Chcesz, żeby wpisany [[prefix]] (prefiks) prowadził prosto do słów, które się nim zaczynają. Drzewo poniżej jest puste: ma tylko korzeń, który nie zawiera żadnego znaku."
+    },
+    "insert-the-first-word": {
+      "title": "Wstaw pierwsze słowo",
+      "caption": "Żeby wstawić `car`, zacznij w korzeniu i idź za dzieckiem dla `c`, potem `a`, potem `r`, tworząc węzeł wszędzie tam, gdzie dziecka brakuje. W pustym drzewie brakuje wszystkich trzech, więc wstawienie dodaje ścieżkę z trzech węzłów. Ostatni węzeł dostaje oznaczenie końca słowa."
+    },
+    "share-the-prefix": {
+      "title": "Współdziel prefiks",
+      "caption": "Następne słowo to `card`. Jego litery `c`, `a` i `r` mają już węzły, więc wstawianie idzie nimi i dodaje tylko brakujące `d`. Teraz `car` i `card` kończą się w oznaczonych węzłach, a `car` jest słowem, które leży też na drodze do dłuższego.",
+      "keyIdea": "Słowa, które zaczynają się tak samo, dzielą węzły tego początku."
+    },
+    "two-more-words": {
+      "title": "Jeszcze dwa słowa",
+      "caption": "`care` idzie za `c`, `a` i `r` i dodaje tylko `e`. `cat` idzie za `c` i `a` i dodaje tylko `t`, jako drugie dziecko `a`. Każde wstawienie schodzi w dół tak daleko, jak sięga istniejąca ścieżka, i tworzy węzły tylko dla liter po niej."
+    },
+    "a-second-branch": {
+      "title": "Druga gałąź",
+      "caption": "Słowo zaczynające się inną literą odchodzi od korzenia osobną gałęzią. `dog` nie znajduje w korzeniu dziecka dla `d`, więc dodaje trzy nowe węzły, `d`, `o` i `g`, i niczego nie współdzieli. Pięć słów jest teraz zapisanych w dziewięciu węzłach pod korzeniem."
+    },
+    "walk-down-a-prefix": {
+      "title": "Przejdź w dół prefiksem",
+      "caption": "Klient wpisuje `car`. Wyszukiwanie zaczyna w korzeniu i idzie za jednym dzieckiem na każdy wpisany znak: `c`, potem `a`, potem `r`. Węzeł, w którym kończy się przejście, reprezentuje wszystko, co dotąd wpisano, a koszt zależy od długości prefiksu, nie od liczby słów.",
+      "keyIdea": "Wyszukiwanie prefiksu odwiedza jeden węzeł na każdy wpisany znak, więc kosztuje `O(L)` dla prefiksu o długości `L`, bez względu na liczbę zapisanych słów."
+    },
+    "a-prefix-is-not-a-word": {
+      "title": "Prefiks nie zawsze jest słowem",
+      "caption": "Teraz klient kasuje `r`, a wyszukiwanie `ca` staje na węźle dla `a`. Węzeł tam istnieje, ale nie jest oznaczony jako koniec słowa, bo żadne zapisane słowo nie brzmi po prostu `ca`. To, czy prefiks jest też słowem, czyta się z oznaczenia na jego węźle.",
+      "keyIdea": "Węzeł na ścieżce dowodzi tylko, że jakieś słowo zaczyna się w tym miejscu; to oznaczenie końca mówi, czy samo słowo jest zapisane."
+    },
+    "collect-the-completions": {
+      "title": "Zbierz wszystko, co leży pod węzłem",
+      "caption": "Każde słowo zaczynające się od `ca` kończy się gdzieś pod węzłem dla `ca`, więc dokończenia to oznaczone węzły w tym poddrzewie. Tablica pokazuje cztery dokończenia tak, jak wypisuje je katalog, czyli w kolejności, która nie nadaje się do okienka z podpowiedziami. Przejście po poddrzewie da je w stałej kolejności."
+    },
+    "walk-the-subtree": {
+      "title": "Przejdź poddrzewo w głąb",
+      "caption": "Przejście w głąb odwiedza najpierw słowo samego węzła, a potem każde dziecko od lewej do prawej. Pod `ca` zgłasza `car`, schodzi do jego dzieci `card` i `care`, a potem wraca po `cat`. Każde dokończenie to ścieżka od korzenia do jego oznaczonego węzła.",
+      "keyIdea": "Gdy dzieci są ułożone alfabetycznie, przejście drzewa prefiksowego w głąb zgłasza słowa w kolejności alfabetycznej."
+    },
+    "the-memory-cost": {
+      "title": "Ile to kosztuje w pamięci",
+      "caption": "Drzewo prefiksowe potrzebuje jednego węzła na każdy różny prefiks. Słowa `ant`, `bee` i `fox` nic nie współdzielą, więc ich dziewięć liter zajmuje dziewięć węzłów i korzeń, a każdy węzeł niesie też miejsce na dzieci, na przykład mapę albo tablicę pól. Słowa o długich wspólnych początkach kosztują mało, a słowa bez wspólnych części kosztują więcej niż zwykłe napisy.",
+      "keyIdea": "Drzewo prefiksowe płaci jeden węzeł za każdy różny prefiks, więc oszczędza pamięć tylko wtedy, gdy wiele słów ma wspólne początki."
+    },
+    "count-preview": {
+      "title": "Dalej: liczenie po prefiksie",
+      "caption": "W Practice piszesz `countWithPrefix`, która przyjmuje `words` i `queries` i zwraca dla każdego zapytania, ile słów się nim zaczyna. Każdy węzeł może pamiętać, ile słów przez niego przechodzi, co tu widać jako literę i liczbę, więc `a:4` znaczy, że przez `ca` przechodzą cztery słowa. Zapytanie to wtedy jedno przejście w dół, a liczba na węźle, w którym się kończy, jest odpowiedzią: `4` dla `ca`."
+    },
+    "where-you-meet-it": {
+      "title": "Gdzie to spotkasz",
+      "caption": "Tu spotykasz drzewa prefiksowe poza tą wyszukiwarką. Uwaga pod nimi mówi, kiedy wybrać coś innego."
+    }
+  },
+  "checks": {
+    "nodes-for-a-new-word": {
+      "prompt": "Drzewo ma tylko korzeń. Sklep dodaje słowo `car`. Ile węzłów dodaje wstawienie?",
+      "options": {
+        "three-nodes": "Trzy, bo każda litera `car` dostaje własny węzeł na ścieżce w dół od korzenia",
+        "one-node": "Jeden, bo słowo jest zapisane w całości w jednym węźle",
+        "four-nodes": "Cztery, bo każda litera dostaje węzeł, a jeszcze jeden węzeł oznacza koniec słowa",
+        "two-nodes": "Dwa, bo ostatnia litera tylko oznacza koniec i nie potrzebuje własnego węzła"
+      },
+      "explanation": "Trzy węzły: `c`, `a` i `r`. Drzewo prefiksowe zapisuje jeden znak w węźle, więc słowo z trzech liter potrzebuje trzech węzłów, a koniec słowa to oznaczenie na ostatnim węźle, nie osobny węzeł. Zapisanie całego słowa w jednym węźle dałoby listę słów, a nie ścieżki, które można współdzielić, a korzeń nie zawiera litery, więc nic nie dodaje."
+    },
+    "where-card-hangs": {
+      "prompt": "Następne słowo to `card`. Wskaż węzeł, który dostaje nowe dziecko przy wstawianiu `card`.",
+      "explanation": "Nowe `d` zawisa pod węzłem dla `r`. Wstawianie idzie za `c`, `a` i `r` przez węzły, które istnieją, i staje na pierwszym brakującym dziecku, czyli `d`. Węzły `c` i `a` mają już dzieci, których `card` potrzebuje, więc zostają bez zmian."
+    },
+    "nodes-for-care-and-cat": {
+      "prompt": "Następne wstawiane słowa to `care` i `cat`. Ile nowych węzłów dodają razem oba wstawienia?",
+      "options": {
+        "two-nodes": "Dwa, bo węzły są potrzebne tylko dla liter po wspólnym początku: `e` dla `care` i `t` dla `cat`",
+        "seven-nodes": "Siedem, bo każde słowo dostaje własną ścieżkę z jednym węzłem na literę",
+        "one-node": "Jeden, bo oba słowa różnią się tylko jedną literą",
+        "four-nodes": "Cztery, bo każde słowo dodaje węzeł dla ostatniej litery i węzeł oznaczający koniec"
+      },
+      "explanation": "Dwa węzły. `care` dzieli `c`, `a` i `r` z `car` i potrzebuje tylko `e`, a `cat` dzieli `c` i `a` i potrzebuje tylko `t`. Siedem to koszt bez żadnego współdzielenia. Jeden pomija to, że każde słowo nadal potrzebuje węzła dla własnej ostatniej litery. Zakończenie słowa to oznaczenie, więc nigdy nie dodaje węzła."
+    },
+    "where-car-stops": {
+      "prompt": "Klient wpisuje `car`. Wskaż węzeł, w którym kończy się wyszukiwanie.",
+      "explanation": "Wyszukiwanie kończy się w węźle dla `r` pod `a`. Idzie od korzenia za `c`, `a` i `r`, jeden węzeł na wpisany znak, i staje po ostatnim znaku. Węzły `d` i `e` pod nim zostałyby osiągnięte tylko wtedy, gdyby klient wpisał `card` albo `care`."
+    },
+    "is-ca-a-word": {
+      "prompt": "Wyszukiwanie `ca` staje na węźle dla `a`. Czy `ca` jest jednym z zapisanych słów?",
+      "options": {
+        "not-marked": "Nie, bo ten węzeł nie został oznaczony jako koniec słowa; leży tylko na drodze do dłuższych słów",
+        "path-exists": "Tak, bo wyszukiwanie znalazło węzeł dla każdej wpisanej litery",
+        "four-words-below": "Tak, bo cztery zapisane słowa zaczynają się od `ca`",
+        "must-scan": "Nie da się tego stwierdzić z drzewa, bo trzeba by przejrzeć każde zapisane słowo"
+      },
+      "explanation": "Nie. Dojście do węzła mówi tylko, że jakieś zapisane słowo zaczyna się od `ca`. Słowo jest zapisane tylko wtedy, gdy jego ostatni węzeł ma oznaczenie końca, a węzeł dla `ca` go nie ma. Cztery słowa zaczynają się od `ca` i żadne z nich nie jest samym `ca`, a oznaczenie odpowiada na pytanie od razu, bez przeglądania."
+    },
+    "completions-in-walk-order": {
+      "prompt": "Okienko ma wypisać cztery dokończenia `ca` w kolejności, w jakiej znajduje je przejście w głąb pod `ca`: najpierw słowo samego węzła, potem jego dzieci od lewej do prawej. Ułóż słowa.",
+      "explanation": "Kolejność to `car`, `card`, `care`, `cat`. Przejście zgłasza najpierw `car`, bo węzeł dla `r` kończy słowo, potem schodzi do `d` po `card` i do `e` po `care`, a dopiero potem wraca do `a` i bierze `t` po `cat`. Słowo zawsze występuje przed dłuższymi słowami, które je rozwijają."
+    },
+    "what-sets-the-size": {
+      "prompt": "Spójrz na drzewo i na pięć słów, które zapisuje. Co głównie decyduje o tym, ile węzłów potrzebuje drzewo prefiksowe?",
+      "options": {
+        "distinct-prefixes": "Liczba różnych prefiksów wśród słów, bo każdy węzeł reprezentuje jeden prefiks, a słowa o tym samym początku go współdzielą",
+        "word-count": "Liczba słów, bo każde słowo dodaje jeden węzeł",
+        "letter-count": "Łączna liczba liter we wszystkich słowach, bo każda litera dostaje własny węzeł",
+        "longest-word": "Długość najdłuższego słowa, bo każde inne słowo mieści się wzdłuż jego ścieżki"
+      },
+      "explanation": "Liczba różnych prefiksów. Każdy węzeł reprezentuje jeden prefiks, więc słowa o podobnym początku używają tych samych węzłów. Pięć słów ma 17 liter, ale potrzebuje tylko dziewięciu węzłów, bo `c`, `ca` i `car` obsługują kilka słów. Dodanie słowa dodaje jeden węzeł na każdą literę poza wspólnym prefiksem, więc liczba węzłów nie jest ani liczbą słów, ani łączną liczbą liter. Najdłuższe słowo wyznacza tylko głębokość."
+    }
+  },
+  "terms": {
+    "trie": {
+      "term": "trie",
+      "gloss": "drzewo prefiksowe: drzewo, które zapisuje słowa po jednym znaku na węzeł, tak że słowa o tym samym początku dzielą węzły tego początku; wyszukiwanie idzie po jednym węźle na znak."
+    },
+    "prefix": {
+      "term": "prefix",
+      "gloss": "prefiks: pierwsze znaki słowa; `car` jest prefiksem `card`, a pusty napis jest prefiksem każdego słowa."
+    }
+  },
+  "exercise": {
+    "title": "Policz słowa po prefiksie",
+    "task": "Napisz `countWithPrefix`, która przyjmuje `words` i `queries` i zwraca tablicę z jedną liczbą na zapytanie: ile ze słów `words` zaczyna się od tego zapytania. Słowo, które występuje w `words` dwa razy, liczy się dwa razy, a puste zapytanie `''` pasuje do każdego słowa. Sprawdzanie każdego słowa dla każdego zapytania działa, ale jeśli zbudujesz drzewo prefiksowe raz, każde zapytanie sprowadza się do jednego przejścia.",
+    "hints": [
+      "Sprawdzanie każdego słowa dla każdego zapytania powtarza te same porównania dla słów o podobnym początku. Najpierw zbuduj jedną strukturę z `words`, a potem odpowiadaj na każde zapytanie, idąc po niej.",
+      "Daj każdemu węzłowi `Map` ze znaku do węzła potomnego oraz `count`. Przy wstawianiu słowa idź w dół znak po znaku, twórz brakujące dzieci i dodaj jeden do `count` każdego węzła, przez który przechodzisz, razem z korzeniem.",
+      "Żeby odpowiedzieć na zapytanie, idź w dół po jego znakach od korzenia. Jeśli brakuje dziecka, żadne słowo nie zaczyna się od zapytania i odpowiedź to `0`; w przeciwnym razie jest to `count` węzła, w którym kończy się przejście. Puste zapytanie kończy się w korzeniu, przez który przechodzi każde słowo."
+    ]
+  }
+}

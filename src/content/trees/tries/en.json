@@ -1,0 +1,165 @@
+{
+  "title": "Tries",
+  "story": {
+    "title": "A shop's search box",
+    "summary": "An online shop's search box suggests completions after every keystroke: type `ca` and it offers `car`, `card`, `care` and `cat`. Checking every word in the catalogue after each keypress gets slow as the catalogue grows, so you store the words in a structure where the typed start leads straight to the matches."
+  },
+  "uses": [
+    {
+      "title": "Autocomplete",
+      "body": "Search boxes, command lines and code editors suggest completions by looking up the typed prefix and listing what lies below it. A trie, or a compressed version of it called a radix tree, is a common index for this, often with a count or score on each word to rank the suggestions."
+    },
+    {
+      "title": "IP routing tables",
+      "body": "A router sends a packet along the route whose address prefix matches the destination for the most bits. That is a walk down a trie over the bits of the address, and real routers use compressed variants of it to keep the table small and the lookup fast."
+    },
+    {
+      "title": "Word games and spell checkers",
+      "body": "A solver for a game such as Boggle walks a trie of the dictionary while it extends a path of letters, and abandons the path as soon as no word starts with the letters so far. This prunes most of the search without checking each candidate against the whole word list."
+    },
+    {
+      "title": "URL routers",
+      "body": "Some web frameworks match a request path against their routes with a radix tree. The lookup follows the path segment by segment, so its cost depends on the length of the path rather than on how many routes the application has."
+    }
+  ],
+  "whenNot": "A trie spends a node and a table of children on every distinct prefix, so for words that share little it takes more memory than the plain strings, and following links through memory is slower than scanning an array. If you only ask whether an exact word is present, a hash set answers in about `O(L)` time for a word of length `L`, with far less memory. If the list is fixed and you want the words that start with a prefix, a sorted array finds the first match with binary search in `O(L log n)` comparisons and reads the matches that follow it. Choose a trie when words are added over time, prefix queries dominate, and many words share their starts.",
+  "outcomes": {
+    "insert-a-word": "Insert a word into a trie, reusing the nodes of the prefix it shares",
+    "walk-a-prefix": "Follow a typed prefix down to the node where its lookup stops",
+    "tell-prefix-from-word": "Tell a stored word from a prefix that only lies on the way to one",
+    "collect-completions": "List the completions below a node in depth-first order",
+    "weigh-the-memory": "Say what decides the size of a trie and when a hash set or a sorted array is the better choice"
+  },
+  "steps": {
+    "overview": {
+      "title": "Words stored along shared paths",
+      "caption": "A [[trie]] stores words one character at a time: each node holds a character, and each word is a path from the root down to a marked node. Words that start the same way share the start of their path. The drawing shows a finished example with `car`, `card`, `care`, `cat` and `dog`, where the marked nodes are the last letters of words."
+    },
+    "the-problem": {
+      "title": "Suggest as the shopper types",
+      "caption": "A shop's search box suggests completions after every keystroke. Checking every word in the catalogue with `startsWith` repeats work, because words such as `car`, `card` and `care` begin the same way and are compared again and again. You want the typed [[prefix]] to lead straight to the words that begin with it. The trie below is empty: it has only its root, which holds no character."
+    },
+    "insert-the-first-word": {
+      "title": "Insert the first word",
+      "caption": "To insert `car`, start at the root and follow the child for `c`, then `a`, then `r`, creating a node wherever the child is missing. In an empty trie all three are missing, so the insert adds a path of three nodes. The last node is marked as the end of a word."
+    },
+    "share-the-prefix": {
+      "title": "Share the prefix",
+      "caption": "The next word is `card`. Its letters `c`, `a` and `r` already have nodes, so the insert follows them and adds only the missing `d`. Now `car` and `card` both end at marked nodes, and `car` is a word that also lies on the way to a longer one.",
+      "keyIdea": "Words that start the same way share the nodes of that start."
+    },
+    "two-more-words": {
+      "title": "Two more words",
+      "caption": "`care` follows `c`, `a` and `r` and adds only `e`. `cat` follows `c` and `a` and adds only `t`, as a second child of `a`. Each insert walks down as far as the existing path goes and creates nodes only for the letters after it."
+    },
+    "a-second-branch": {
+      "title": "A second branch",
+      "caption": "A word that starts with another letter branches off the root. `dog` finds no child for `d` at the root, so it adds three new nodes, `d`, `o` and `g`, and shares nothing. Five words are now stored in nine nodes below the root."
+    },
+    "walk-down-a-prefix": {
+      "title": "Walk down a prefix",
+      "caption": "A shopper types `car`. The lookup starts at the root and follows one child per typed character: `c`, then `a`, then `r`. The node where the walk ends stands for everything typed so far, and the cost depends on the length of the prefix, not on the number of words.",
+      "keyIdea": "A prefix lookup visits one node per typed character, so it costs `O(L)` for a prefix of length `L`, however many words are stored."
+    },
+    "a-prefix-is-not-a-word": {
+      "title": "A prefix is not always a word",
+      "caption": "Now the shopper deletes the `r`, and the lookup for `ca` stops on the node for `a`. A node exists there, but it is not marked as the end of a word, because no stored word is just `ca`. Whether a prefix is also a word is read from the mark on its node.",
+      "keyIdea": "A node on the path only proves that some word starts there; the end mark says whether the word itself is stored."
+    },
+    "collect-the-completions": {
+      "title": "Collect everything below",
+      "caption": "Every word that starts with `ca` ends somewhere below the node for `ca`, so the completions are the marked nodes in that subtree. The array shows the four completions as the catalogue happens to list them, which is no useful order for a suggestion box. Walking the subtree produces them in a fixed order."
+    },
+    "walk-the-subtree": {
+      "title": "Walk the subtree depth first",
+      "caption": "A depth-first walk visits a node's own word first and then each child from left to right. Below `ca` it reports `car`, goes down to its children `card` and `care`, and then comes back for `cat`. Each completion is the path from the root to its marked node.",
+      "keyIdea": "With the children kept in alphabetical order, a depth-first walk of a trie reports the words in alphabetical order."
+    },
+    "the-memory-cost": {
+      "title": "What it costs in memory",
+      "caption": "A trie needs one node per distinct prefix. The words `ant`, `bee` and `fox` share nothing, so their nine letters take nine nodes plus the root, and each node also carries room for its children, such as a map or an array of slots. Words that share long starts cost little; words that share nothing cost more than the plain strings would.",
+      "keyIdea": "A trie pays one node per distinct prefix, so it saves memory only when many words share their starts."
+    },
+    "count-preview": {
+      "title": "Next up: count by prefix",
+      "caption": "In Practice you write `countWithPrefix`, which takes `words` and `queries` and returns, for each query, how many words start with it. Each node can remember how many words pass through it, shown here as a letter and a count, so `a:4` means four words pass through `ca`. A query is then one walk down, and the number on the node where it stops is the answer, `4` for `ca`."
+    },
+    "where-you-meet-it": {
+      "title": "Where you will meet it",
+      "caption": "Here is where you meet tries outside this search box. The note under them says when to pick something else."
+    }
+  },
+  "checks": {
+    "nodes-for-a-new-word": {
+      "prompt": "The trie holds only its root. The shop adds the word `car`. How many nodes does the insert add?",
+      "options": {
+        "three-nodes": "Three, because each letter of `car` gets its own node on a path down from the root",
+        "one-node": "One, because the word is stored whole in a single node",
+        "four-nodes": "Four, because each letter gets a node and one more node marks the end of the word",
+        "two-nodes": "Two, because the last letter only marks the end and needs no node of its own"
+      },
+      "explanation": "Three nodes: `c`, `a` and `r`. A trie stores one character per node, so a word of three letters needs three nodes, and the end of the word is a mark on the last node, not a node of its own. Storing the whole word in one node would give a list of words, not paths to share, and the root holds no letter, so it adds nothing."
+    },
+    "where-card-hangs": {
+      "prompt": "The next word is `card`. Select the node that gets a new child when `card` is inserted.",
+      "explanation": "The new `d` hangs below the node for `r`. The insert follows `c`, `a` and `r` through nodes that exist and stops at the first missing child, which is `d`. The nodes for `c` and `a` already have the children `card` needs, so they stay as they are."
+    },
+    "nodes-for-care-and-cat": {
+      "prompt": "The words `care` and `cat` are inserted next. How many new nodes do the two inserts add together?",
+      "options": {
+        "two-nodes": "Two, because only the letters after the shared start need nodes: `e` for `care` and `t` for `cat`",
+        "seven-nodes": "Seven, because each word gets its own path with one node per letter",
+        "one-node": "One, because the two words differ in only one letter",
+        "four-nodes": "Four, because each word adds a node for its last letter and a node that marks its end"
+      },
+      "explanation": "Two nodes. `care` shares `c`, `a` and `r` with `car` and needs only `e`, and `cat` shares `c` and `a` and needs only `t`. Seven would be the cost with no sharing at all. One forgets that each word still needs a node for its own last letter. Ending a word is a mark, so it never adds a node."
+    },
+    "where-car-stops": {
+      "prompt": "The shopper types `car`. Select the node where the lookup stops.",
+      "explanation": "The lookup stops at the node for `r` under `a`. It follows `c`, `a` and `r` from the root, one node per typed character, and stops after the last character. The nodes for `d` and `e` below it would be reached only if the shopper typed `card` or `care`."
+    },
+    "is-ca-a-word": {
+      "prompt": "The lookup for `ca` stops on the node for `a`. Is `ca` one of the stored words?",
+      "options": {
+        "not-marked": "No, because that node was never marked as the end of a word; it only lies on the way to longer words",
+        "path-exists": "Yes, because the lookup found a node for every typed letter",
+        "four-words-below": "Yes, because four stored words start with `ca`",
+        "must-scan": "It cannot be told from the trie, because that takes a scan of every stored word"
+      },
+      "explanation": "No. Reaching a node tells you only that some stored word starts with `ca`. A word is stored only if its last node carries the end mark, and the node for `ca` does not. Four words start with `ca` and none of them is `ca` itself, and the mark answers the question in one step, without scanning."
+    },
+    "completions-in-walk-order": {
+      "prompt": "The box should list the four completions of `ca` in the order a depth-first walk below `ca` finds them: a node's own word first, then its children from left to right. Arrange the words.",
+      "explanation": "The order is `car`, `card`, `care`, `cat`. The walk reports `car` first because the node for `r` ends a word, then goes down to `d` for `card` and `e` for `care`, and only then comes back to `a` and takes `t` for `cat`. A word always comes before the longer words that extend it."
+    },
+    "what-sets-the-size": {
+      "prompt": "Look at the trie and at the five words it stores. What mainly decides how many nodes a trie needs?",
+      "options": {
+        "distinct-prefixes": "The number of different prefixes among the words, because each node stands for one prefix and words with the same start share it",
+        "word-count": "The number of words, because each word adds one node",
+        "letter-count": "The total number of letters in all the words, because each letter gets its own node",
+        "longest-word": "The length of the longest word, because every other word fits along its path"
+      },
+      "explanation": "The number of different prefixes. Each node stands for one prefix, so words that start alike reuse nodes. The five words have 17 letters but need only nine nodes, because `c`, `ca` and `car` serve several words. Adding a word adds one node per letter beyond the prefix it shares, so the count is neither the number of words nor the total number of letters. The longest word sets only the depth."
+    }
+  },
+  "terms": {
+    "trie": {
+      "term": "trie",
+      "gloss": "A tree that stores words one character per node, so that words with the same start share the nodes of that start; a lookup follows one node per character."
+    },
+    "prefix": {
+      "term": "prefix",
+      "gloss": "The first characters of a word: `car` is a prefix of `card`, and the empty string is a prefix of every word."
+    }
+  },
+  "exercise": {
+    "title": "Count words by prefix",
+    "task": "Write `countWithPrefix`, which takes `words` and `queries` and returns an array with one number per query: how many of the `words` start with that query. A word that appears twice in `words` counts twice, and the empty query `''` matches every word. Checking every word for every query works, but if you build a trie once, each query becomes a single walk.",
+    "hints": [
+      "Checking every word for every query repeats the same comparisons for words that start alike. Build one structure from `words` first, and then answer each query by walking it.",
+      "Give each node a `Map` from a character to its child node, and a `count`. To insert a word, walk down one character at a time, creating the missing children, and add one to the `count` of every node you pass through, the root included.",
+      "To answer a query, walk down its characters from the root. If a child is missing, no word starts with the query and the answer is `0`; otherwise it is the `count` of the node where the walk ends. The empty query ends at the root, which every word passes through."
+    ]
+  }
+}
