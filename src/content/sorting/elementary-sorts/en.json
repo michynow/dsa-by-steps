@@ -1,0 +1,170 @@
+{
+  "title": "Elementary sorts",
+  "story": {
+    "title": "Re-ranking the leaderboard",
+    "summary": "A game shows a leaderboard of players, highest score first. After every match some scores change and the board has to be put back in order. When two players have the same score, the one who reached it first stays ahead."
+  },
+  "uses": [
+    {
+      "title": "Short runs inside library sorts",
+      "body": "Timsort, the algorithm behind Python's `sorted` and JavaScript's `Array.prototype.sort` in V8, splits the data into runs and uses insertion sort to extend short ones. On a handful of items the simple loop beats the machinery of a faster algorithm."
+    },
+    {
+      "title": "Sorting a table by several columns",
+      "body": "Sort a table by city, then sort the result by country with a stable sort, and the cities stay in order inside each country. Python's sort has always been stable, and JavaScript's has been required to be since ES2019, so this trick works in both."
+    },
+    {
+      "title": "Writing as little as possible",
+      "body": "Selection sort makes at most n - 1 swaps, however the data is arranged. That matters when every write is expensive, for example on memory that wears out with each write. It still compares about n * n / 2 pairs, so it only helps when writes cost much more than reads."
+    },
+    {
+      "title": "Keeping a nearly sorted list sorted",
+      "body": "A list that was sorted a moment ago and has had a few values changed, like a leaderboard after one match, is put back in order by insertion sort in a single pass plus a few moves. The cost grows with how far items are out of place, not only with the length of the list."
+    }
+  ],
+  "whenNot": "All three sorts cost O(n²) comparisons in the worst case. That is fine for a few dozen items and painful for a million: a reversed board of 1,000,000 players needs about 500 billion comparisons. For large or unpredictable input, use a library sort or the merge sort and quick sort of the next Lessons. Bubble sort has no practical advantage over insertion sort and is mostly taught as a first example. Insertion sort only shines when the input is already nearly in order.",
+  "outcomes": {
+    "trace-a-bubble-pass": "Trace a bubble pass and say where every player stands afterwards",
+    "trace-selection-sort": "Trace selection sort and say which player each pass picks",
+    "insert-into-the-sorted-part": "Insert the next player into the sorted part of the board by moving it left",
+    "keep-ties-in-order": "Explain why insertion sort keeps equal scores in their earlier order and selection sort may not",
+    "compare-best-and-worst-case": "Compare the cost of the elementary sorts on a reversed board and on a nearly sorted one"
+  },
+  "steps": {
+    "overview": {
+      "title": "A board in order",
+      "caption": "Sorting puts the items of an array in order. The drawing shows a finished leaderboard: six players, highest score on the left. This Lesson covers the three simplest ways to get there. Each of them is easy to write, and each works by comparing and moving only a few items at a time."
+    },
+    "the-problem": {
+      "title": "Matches end in any order",
+      "caption": "The matches are over, and the board lists the players in the order their results came in: Cy, Di, Bo, Ed, Ana and Fay. You want it from highest to lowest score. Cy and Di both have 80, and Cy got there first, so Cy has to stay in front of Di. That is the rule the board must keep for every pair of equal scores."
+    },
+    "bubble-pass": {
+      "title": "Bubble sort: swap neighbours",
+      "caption": "[[bubble-sort]] walks along the board and compares each player with the next one. When the left one has a lower score, they swap. Bo (90) is higher than Di (80), so they swap, and so do Ed (60) and Ana (70), and Ed (60) and Fay (75). Cy and Di are equal, so they are left alone. One pass makes 5 comparisons, and the lowest score, Ed, ends up at the end.",
+      "keyIdea": "A bubble pass swaps neighbours that are in the wrong order, so the lowest score sinks to the end."
+    },
+    "second-bubble-pass": {
+      "title": "Another pass, and another",
+      "caption": "A second pass starts from the top again. Cy (80) and Bo (90) swap, and Ana (70) and Fay (75) swap, and the board is in order. Bubble sort does not know that, so it needs one more pass without any swap before it can stop. In the worst case each of about n passes compares about n pairs, which is [[quadratic-time]]. Equal scores are never swapped, so Cy is still ahead of Di."
+    },
+    "selection-first-swap": {
+      "title": "Selection sort: pick the best",
+      "caption": "[[selection-sort]] starts again from the board as it was. It scans the whole board for the highest score, Bo with 90, and swaps Bo with the player in first place. Cy goes to where Bo was, behind Di. Bo is now in his final place and is never touched again, and the next pass scans the rest of the board in the same way."
+    },
+    "selection-keeps-going": {
+      "title": "The same again for the rest",
+      "caption": "Each pass picks the highest score of the players that are left, and when two are equal it keeps the first one it found. Di is picked for second place, then Cy for third. The pass for fourth place swaps Ed and Fay, and the last two players are already in order. Selection sort made 2 swaps, but it compared every remaining player in every pass, 15 comparisons for 6 players. And look at the end: Di is now in front of Cy, who had the same score and was there first.",
+      "keyIdea": "Selection sort moves each player with one long swap, and that swap can carry a player past one with an equal score."
+    },
+    "insertion-idea": {
+      "title": "Insertion sort: sorted part and the rest",
+      "caption": "[[insertion-sort]] works the way you sort playing cards in your hand. The board is split into a sorted part on the left and the rest on the right. At the start the sorted part is just the first player, Cy. You take the next player and slide that player left until the one in front scores at least as much, or until the player reaches the front."
+    },
+    "insert-a-tie": {
+      "title": "Di arrives with an equal score",
+      "caption": "Di (80) is next. The player in front is Cy (80), who does not score less, so Di does not move. The sorted part is now Cy, Di. A sort like this is a [[stable-sort]]: players with equal scores stay in the order they had before. Insertion sort is stable because it only moves a player past someone who scores strictly less."
+    },
+    "insert-the-leader": {
+      "title": "Bo slides all the way to the front",
+      "caption": "Bo (90) is next. Di (80) scores less, so Bo swaps with Di. Cy (80) scores less too, so Bo swaps with Cy and reaches the front. The sorted part is Bo, Cy, Di, and Cy is still in front of Di. Each swap moved Bo one place left, and nobody else moved more than one place.",
+      "keyIdea": "Insertion sort slides each new player left past lower scores only, so equal scores never pass each other."
+    },
+    "insertion-finishes": {
+      "title": "The rest of the board",
+      "caption": "Ed (60) is already behind Di, so he stays. Ana (70) moves one place left, past Ed. Fay (75) moves past Ed and Ana and stops behind Di (80), who scores more. The board is sorted, and every pair of equal scores kept its earlier order. The number of swaps equals the number of pairs that were out of order, 5 here."
+    },
+    "nearly-sorted-board": {
+      "title": "After one match, the board is almost sorted",
+      "caption": "Now the real situation: the board was sorted before the match, and then one result changed. Fay now outscores Ana, so only that pair is in the wrong order. Insertion sort looks at each player once, finds that all but one are already in place, and makes a single swap. Work grows with the number of pairs out of order. A fully reversed board is the worst case: every pair is out of order, and about n * n / 2 swaps are needed, so the cost is O(n²). A sorted or nearly sorted board costs about O(n).",
+      "keyIdea": "Insertion sort costs about O(n) on a nearly sorted board and O(n²) on a reversed one."
+    },
+    "rank-players-in-practice": {
+      "title": "Next: rank the players yourself",
+      "caption": "In Practice you write `rankPlayers`. It takes a list of players, each with a `name` and a `score`, and returns a new list sorted from the highest score to the lowest. Players with equal scores keep the order they had in the input. Do not change the list you are given. Insertion sort is a good fit, and O(n²) is the expected cost."
+    },
+    "where-you-meet-it": {
+      "title": "Where you will meet it",
+      "caption": "Simple sorts turn up inside bigger systems more often than on their own. The note under the Uses says when to reach for something faster."
+    }
+  },
+  "checks": {
+    "board-after-one-bubble-pass": {
+      "prompt": "Bubble sort makes one pass from the left end of the board to the right end. At each place it compares a player with the next one and swaps them if the left one has a lower score. Arrange the players as the board stands after that one pass.",
+      "explanation": "The order is Cy, Bo, Di, Ana, Fay, Ed. Cy and Di are equal and stay. Di and Bo swap, so Bo moves ahead of Di. Then Ed swaps with Ana and with Fay, because each of them scores more, and Ed ends at the end. Cy is still in front, because the pass moved Bo only one place at a time."
+    },
+    "cost-of-bubble-sort": {
+      "prompt": "Bubble sort makes passes over the board, and every pass compares neighbouring players. A board of `n` players in exactly the wrong order needs about `n` passes. About how many comparisons does it make in all?",
+      "options": {
+        "quadratic": "About n * n / 2, because each of about n passes compares up to n neighbouring pairs",
+        "about-two-n": "About 2n, because every player is compared only with the neighbour on each side",
+        "n-log-n": "About n log n, because every pass halves the part of the board that is still unsorted",
+        "one-pass": "About n, because a single pass already sorts the whole board"
+      },
+      "explanation": "About n * n / 2: each pass compares up to n - 1 pairs and about n passes are needed. A pass moves a player only as far as the swaps carry the lowest score, not all the way. Each player is compared again in every pass, not once, so the cost is not 2n. A pass does not halve anything: the part still to sort shrinks by one player, not by half."
+    },
+    "second-place-pick": {
+      "prompt": "Selection sort has put Bo in first place. For the second place it scans every player after Bo and picks the highest score. When two scores are equal it keeps the one it found first. Select the player it picks.",
+      "explanation": "It picks Di. Di (80) and Cy (80) tie for the highest score of the players after Bo, and Di comes first in the scan. Fay (75) and Ana (70) score less. This is why Di ends up in front of Cy, who got to 80 first."
+    },
+    "where-the-tie-lands": {
+      "prompt": "The sorted part of the board is Cy (80). The next player is Di, who also has 80. Where does insertion sort leave Di?",
+      "options": {
+        "stays-behind": "Di stays behind Cy, because insertion sort only moves a player past someone who scores strictly less",
+        "jumps-ahead": "Di moves in front of Cy, because the most recent result goes first among equal scores",
+        "passes-equal": "Di swaps with Cy, because insertion sort moves a player left past anyone who scores the same or less",
+        "any-order": "Either order is fine, because equal scores rank the same and the sort does not need to keep them apart"
+      },
+      "explanation": "Di stays behind Cy, because the sort stops as soon as the player in front does not score less. Moving in front would put the later result first, which is the opposite of the rule. Swapping on equal scores would make the sort unstable. And while the two are ranked the same, players notice who got there first: keeping the earlier order is the whole point of a stable sort."
+    },
+    "board-after-the-leader-is-inserted": {
+      "prompt": "The sorted part is Cy, Di. Insertion sort takes the next player, Bo, and slides him left past every player with a lower score. Arrange the players as the board stands after Bo has been inserted.",
+      "explanation": "The order is Bo, Cy, Di, Ed, Ana, Fay. Bo scores more than Di and more than Cy, so he passes both and reaches the front. Cy and Di keep their order, and the players on the right have not been looked at yet, so they stay where they were."
+    },
+    "player-in-front-of-fay": {
+      "prompt": "Bo, Cy and Di are at the front, and insertion sort now takes Ed, Ana and Fay in turn and slides each left past every player with a lower score. Select the player who ends up directly in front of Fay.",
+      "explanation": "It is Di. Fay passes Ed (60) and Ana (70), who score less, and stops when she meets Di (80), who scores more. Passing Di as well would put a lower score in front of a higher one."
+    },
+    "cost-on-a-nearly-sorted-board": {
+      "prompt": "A leaderboard of `n` players was sorted, and after a match one player is one place lower than they should be. About how many comparisons does insertion sort make to put the board right?",
+      "options": {
+        "linear": "About n, because each player is checked once against the one in front and only one player has to move, by a single place",
+        "always-quadratic": "About n * n / 2, because insertion sort does the same work however the board looks",
+        "n-log-n": "About n log n, because every player still has to find the right place by halving the sorted part",
+        "constant": "About 1, because only the player who moved has to be looked at"
+      },
+      "explanation": "About n. Every player is compared with the player in front, which takes `n - 1` comparisons, and one of them needs one extra move. The work depends on how far items are out of place, so it is not always n * n / 2. Insertion sort does not halve anything: it walks left one place at a time. And it cannot know that the rest is in order without checking, so it is not constant."
+    }
+  },
+  "terms": {
+    "bubble-sort": {
+      "term": "bubble sort",
+      "gloss": "A sort that repeatedly passes over the array and swaps neighbouring items that are in the wrong order."
+    },
+    "selection-sort": {
+      "term": "selection sort",
+      "gloss": "A sort that repeatedly picks the best item of the unsorted part and swaps it into its final place."
+    },
+    "insertion-sort": {
+      "term": "insertion sort",
+      "gloss": "A sort that grows a sorted part of the array by sliding each next item left until it reaches its place."
+    },
+    "stable-sort": {
+      "term": "stable sort",
+      "gloss": "A sort that keeps items with equal keys in the order they had before sorting."
+    },
+    "quadratic-time": {
+      "term": "quadratic time",
+      "gloss": "A cost that grows with n × n, written O(n²): doubling n makes it about four times larger."
+    }
+  },
+  "exercise": {
+    "title": "Rank the players",
+    "task": "Write `rankPlayers`, which takes a list of players, each with a `name` and a `score`, and returns a new list ordered from the highest score to the lowest. Players with equal scores keep the order they had in the input, so the sort has to be a [[stable-sort]]. Do not change the list you are given. Use [[insertion-sort]]: O(n²) is fine here.",
+    "hints": [
+      "Keep a sorted part at the front of the new list. Each pass takes the next player and has to find where in the sorted part that player belongs. Which players does the new one have to pass?",
+      "Slide the player left one place at a time, as long as the player in front has a lower score. Shift the lower players to the right and write the new player into the gap.",
+      "Compare with strictly lower scores only. If you also move past equal scores, players with the same score swap places and the sort is no longer stable. Copy the input first so the original list stays unchanged."
+    ]
+  }
+}

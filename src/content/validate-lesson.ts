@@ -1,6 +1,7 @@
 import type {
   Check,
   CheckId,
+  ElementId,
   ElementRef,
   Locale,
   OptionId,
@@ -60,6 +61,11 @@ export type ContentIssue =
       readonly check: CheckId;
       readonly target: ElementRef;
       readonly via: 'highlight' | 'pointer';
+    }
+  | {
+      readonly code: 'order-already-correct';
+      readonly step: StepId;
+      readonly check: CheckId;
     }
   | {
       readonly code: 'check-scene-highlighted';
@@ -251,6 +257,23 @@ function orderIssues(
     ];
   }
   const present = elementIdsOf(structure);
+  const start = present.filter((element) => check.correct.includes(element));
+  const alreadyCorrect =
+    start.length === check.correct.length &&
+    start.every((element, index) => element === check.correct[index]);
+  return [
+    ...(alreadyCorrect
+      ? [{ code: 'order-already-correct' as const, step: step.id, check: check.id }]
+      : []),
+    ...orderMissingIssues(step, check, present),
+  ];
+}
+
+function orderMissingIssues(
+  step: Step,
+  check: Extract<Check, { readonly kind: 'order' }>,
+  present: readonly ElementId[],
+): readonly ContentIssue[] {
   return check.correct
     .filter((element) => !present.includes(element))
     .map((element): ContentIssue => ({

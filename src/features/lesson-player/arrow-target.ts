@@ -6,7 +6,7 @@ import type { NavigationInput } from './use-step-navigation';
 function settledAt(input: NavigationInput, progress: Progress, base: CoursePosition): boolean {
   if (samePosition(base, input.position)) return input.settled;
   const check = checkAt(input.course, base);
-  if (check === undefined || check.kind === 'order') return true;
+  if (check === undefined) return true;
   const key = checkKey(lessonKey(base.module, base.lesson), check.id);
   return checkStateOf(progress, key).status !== 'open';
 }

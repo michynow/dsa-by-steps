@@ -1,0 +1,170 @@
+{
+  "title": "Proste sortowania",
+  "story": {
+    "title": "Układanie rankingu na nowo",
+    "summary": "Gra pokazuje ranking graczy, od najwyższego wyniku. Po każdym meczu część wyników się zmienia i ranking trzeba z powrotem ułożyć. Gdy dwóch graczy ma ten sam wynik, wyżej zostaje ten, który osiągnął go wcześniej."
+  },
+  "uses": [
+    {
+      "title": "Krótkie fragmenty w sortowaniach z bibliotek",
+      "body": "Timsort, algorytm stojący za `sorted` w Pythonie i za `Array.prototype.sort` w V8, dzieli dane na fragmenty (runs) i krótkie z nich wydłuża sortowaniem przez wstawianie. Przy kilkunastu elementach prosta pętla bije aparat szybszego algorytmu."
+    },
+    {
+      "title": "Sortowanie tabeli po kilku kolumnach",
+      "body": "Posortuj tabelę po mieście, potem wynik po kraju sortowaniem stabilnym, a miasta zostaną w porządku wewnątrz każdego kraju. Sortowanie w Pythonie zawsze było stabilne, a w JavaScripcie jest to wymagane od ES2019, więc ta sztuczka działa w obu."
+    },
+    {
+      "title": "Jak najmniej zapisów",
+      "body": "Sortowanie przez wybieranie robi co najwyżej n - 1 zamian, niezależnie od układu danych. To ważne, gdy każdy zapis jest drogi, na przykład w pamięci, która zużywa się z każdym zapisem. Nadal porównuje około n * n / 2 par, więc opłaca się tylko wtedy, gdy zapis kosztuje dużo więcej niż odczyt."
+    },
+    {
+      "title": "Utrzymywanie prawie posortowanej listy",
+      "body": "Lista, która przed chwilą była posortowana, a w której zmieniło się kilka wartości, jak ranking po jednym meczu, wraca do porządku dzięki sortowaniu przez wstawianie w jednym przejściu i kilku przesunięciach. Koszt zależy od tego, jak daleko elementy leżą od swoich miejsc, a nie tylko od długości listy."
+    }
+  ],
+  "whenNot": "Wszystkie trzy sortowania kosztują w najgorszym razie O(n²) porównań. Przy kilkudziesięciu elementach to nic, przy milionie boli: odwrócony ranking 1 000 000 graczy to około 500 miliardów porównań. Dla dużych lub nieprzewidywalnych danych użyj sortowania z biblioteki albo sortowania przez scalanie i szybkiego sortowania z kolejnych lekcji. Sortowanie bąbelkowe nie ma praktycznej przewagi nad wstawianiem i uczy się go głównie jako pierwszego przykładu. Sortowanie przez wstawianie błyszczy tylko wtedy, gdy dane są już prawie w porządku.",
+  "outcomes": {
+    "trace-a-bubble-pass": "Prześledzić jedno przejście sortowania bąbelkowego i podać, gdzie potem stoi każdy gracz",
+    "trace-selection-sort": "Prześledzić sortowanie przez wybieranie i podać, którego gracza wybiera każde przejście",
+    "insert-into-the-sorted-part": "Wstawić kolejnego gracza do posortowanej części rankingu, przesuwając go w lewo",
+    "keep-ties-in-order": "Wyjaśnić, czemu sortowanie przez wstawianie zachowuje wcześniejszą kolejność równych wyników, a przez wybieranie nie musi",
+    "compare-best-and-worst-case": "Porównać koszt prostych sortowań dla odwróconego i prawie posortowanego rankingu"
+  },
+  "steps": {
+    "overview": {
+      "title": "Ranking w porządku",
+      "caption": "Sortowanie układa elementy tablicy w kolejności. Rysunek pokazuje gotowy ranking: sześciu graczy, najwyższy wynik po lewej. Ta lekcja omawia trzy najprostsze sposoby, żeby do tego dojść. Każdy łatwo napisać i każdy porównuje oraz przesuwa naraz tylko kilka elementów."
+    },
+    "the-problem": {
+      "title": "Mecze kończą się w dowolnej kolejności",
+      "caption": "Mecze się skończyły, a ranking wymienia graczy w kolejności, w jakiej przyszły wyniki: Cy, Di, Bo, Ed, Ana i Fay. Chcesz go od najwyższego wyniku do najniższego. Cy i Di mają po 80, a Cy doszedł do tego pierwszy, więc Cy musi zostać przed Di. Ta zasada dotyczy w rankingu każdej pary równych wyników."
+    },
+    "bubble-pass": {
+      "title": "Sortowanie bąbelkowe: zamiana sąsiadów",
+      "caption": "[[bubble-sort]] (sortowanie bąbelkowe) idzie wzdłuż rankingu i porównuje każdego gracza z następnym. Gdy lewy ma niższy wynik, zamieniają się miejscami. Bo (90) jest wyżej niż Di (80), więc się zamieniają, tak samo Ed (60) z Ana (70) oraz Ed (60) z Fay (75). Cy i Di są równi, więc zostają. Jedno przejście to 5 porównań, a najniższy wynik, Ed, ląduje na końcu.",
+      "keyIdea": "Przejście sortowania bąbelkowego zamienia sąsiadów stojących w złej kolejności, więc najniższy wynik opada na koniec."
+    },
+    "second-bubble-pass": {
+      "title": "Kolejne przejście i następne",
+      "caption": "Drugie przejście zaczyna znów od góry. Cy (80) i Bo (90) się zamieniają, Ana (70) i Fay (75) też, i ranking jest w porządku. Sortowanie bąbelkowe tego nie wie, więc potrzebuje jeszcze jednego przejścia bez żadnej zamiany, żeby skończyć. W najgorszym razie każde z około n przejść porównuje około n par, czyli [[quadratic-time]]. Równe wyniki nigdy się nie zamieniają, więc Cy nadal jest przed Di."
+    },
+    "selection-first-swap": {
+      "title": "Sortowanie przez wybieranie: wskaż najlepszego",
+      "caption": "[[selection-sort]] (sortowanie przez wybieranie) zaczyna od rankingu w pierwotnym układzie. Przeszukuje cały ranking w poszukiwaniu najwyższego wyniku, czyli Bo z 90, i zamienia Bo z graczem na pierwszym miejscu. Cy trafia tam, gdzie był Bo, za Di. Bo jest już na swoim ostatecznym miejscu i nikt go więcej nie rusza, a kolejne przejście w ten sam sposób przeszukuje resztę rankingu."
+    },
+    "selection-keeps-going": {
+      "title": "To samo dla reszty",
+      "caption": "Każde przejście wybiera najwyższy wynik spośród pozostałych graczy, a gdy dwa są równe, bierze ten, który znalazło pierwszy. Di zostaje wybrany na drugie miejsce, potem Cy na trzecie. Przejście po czwarte miejsce zamienia Eda i Fay, a ostatnia dwójka już jest w porządku. Sortowanie przez wybieranie zrobiło 2 zamiany, ale w każdym przejściu porównało wszystkich pozostałych, czyli 15 porównań dla 6 graczy. I spójrz na koniec: Di jest teraz przed Cy, który miał ten sam wynik i był tam pierwszy.",
+      "keyIdea": "Sortowanie przez wybieranie przenosi gracza jedną długą zamianą, a ta zamiana może go przenieść ponad gracza z równym wynikiem."
+    },
+    "insertion-idea": {
+      "title": "Sortowanie przez wstawianie: część posortowana i reszta",
+      "caption": "[[insertion-sort]] (sortowanie przez wstawianie) działa tak, jak układasz karty w ręku. Ranking jest podzielony na część posortowaną po lewej i resztę po prawej. Na początku część posortowana to tylko pierwszy gracz, Cy. Bierzesz następnego gracza i przesuwasz go w lewo, aż ten przed nim ma co najmniej tyle punktów albo gracz dojdzie na początek."
+    },
+    "insert-a-tie": {
+      "title": "Di przychodzi z równym wynikiem",
+      "caption": "Na kolej przychodzi Di (80). Gracz przed nim, Cy (80), nie ma niższego wyniku, więc Di się nie rusza. Część posortowana to teraz Cy, Di. Takie sortowanie to [[stable-sort]] (sortowanie stabilne): gracze z równymi wynikami zostają w kolejności, jaką mieli przed sortowaniem. Sortowanie przez wstawianie jest stabilne, bo przesuwa gracza tylko ponad kogoś, kto ma ściśle niższy wynik."
+    },
+    "insert-the-leader": {
+      "title": "Bo przesuwa się na sam początek",
+      "caption": "Teraz Bo (90). Di (80) ma niższy wynik, więc Bo zamienia się z Di. Cy (80) też ma niższy, więc Bo zamienia się z Cy i dochodzi na początek. Część posortowana to Bo, Cy, Di, a Cy nadal jest przed Di. Każda zamiana przesunęła Bo o jedno miejsce w lewo i nikt inny nie przesunął się o więcej niż jedno miejsce.",
+      "keyIdea": "Sortowanie przez wstawianie przesuwa każdego nowego gracza w lewo tylko ponad niższe wyniki, więc równe wyniki nigdy się nie mijają."
+    },
+    "insertion-finishes": {
+      "title": "Reszta rankingu",
+      "caption": "Ed (60) jest już za Di, więc zostaje. Ana (70) przesuwa się o jedno miejsce w lewo, ponad Eda. Fay (75) przechodzi ponad Eda i Anę i zatrzymuje się za Di (80), który ma więcej. Ranking jest posortowany, a każda para równych wyników zachowała wcześniejszą kolejność. Liczba zamian równa się liczbie par stojących w złej kolejności, tu 5."
+    },
+    "nearly-sorted-board": {
+      "title": "Po jednym meczu ranking jest prawie posortowany",
+      "caption": "Teraz sytuacja z życia: ranking był posortowany przed meczem, a potem jeden wynik się zmienił. Fay ma teraz więcej niż Ana, więc tylko ta para stoi w złej kolejności. Sortowanie przez wstawianie patrzy na każdego gracza raz, widzi, że wszyscy poza jednym są na swoich miejscach, i robi jedną zamianę. Praca rośnie z liczbą par w złej kolejności. Najgorszy jest ranking całkiem odwrócony: każda para jest w złej kolejności i potrzeba około n * n / 2 zamian, więc koszt to O(n²). Ranking posortowany lub prawie posortowany kosztuje około O(n).",
+      "keyIdea": "Sortowanie przez wstawianie kosztuje około O(n) dla prawie posortowanego rankingu i O(n²) dla odwróconego."
+    },
+    "rank-players-in-practice": {
+      "title": "Dalej: ułóż ranking sam",
+      "caption": "W Practice piszesz `rankPlayers`. Dostaje listę graczy, każdy z `name` i `score`, i zwraca nową listę posortowaną od najwyższego wyniku do najniższego. Gracze z równymi wynikami zachowują kolejność z danych wejściowych. Nie zmieniaj listy, którą dostajesz. Sortowanie przez wstawianie pasuje tu dobrze, a oczekiwany koszt to O(n²)."
+    },
+    "where-you-meet-it": {
+      "title": "Gdzie to spotkasz",
+      "caption": "Proste sortowania częściej pojawiają się wewnątrz większych systemów niż samodzielnie. Uwaga pod Zastosowaniami mówi, kiedy sięgnąć po coś szybszego."
+    }
+  },
+  "checks": {
+    "board-after-one-bubble-pass": {
+      "prompt": "Sortowanie bąbelkowe robi jedno przejście od lewego końca rankingu do prawego. W każdym miejscu porównuje gracza z następnym i zamienia ich, jeśli lewy ma niższy wynik. Ułóż graczy tak, jak stoją w rankingu po tym jednym przejściu.",
+      "explanation": "Kolejność to Cy, Bo, Di, Ana, Fay, Ed. Cy i Di są równi i zostają. Di i Bo się zamieniają, więc Bo wychodzi przed Di. Potem Ed zamienia się z Aną i z Fay, bo każde z nich ma więcej, i Ed ląduje na końcu. Cy nadal jest na przedzie, bo przejście przesuwało Bo tylko o jedno miejsce naraz."
+    },
+    "cost-of-bubble-sort": {
+      "prompt": "Sortowanie bąbelkowe robi przejścia po rankingu, a każde przejście porównuje sąsiednich graczy. Ranking `n` graczy w dokładnie odwrotnej kolejności potrzebuje około `n` przejść. Ile porównań robi w sumie?",
+      "options": {
+        "quadratic": "Około n * n / 2, bo każde z około n przejść porównuje do n sąsiednich par",
+        "about-two-n": "Około 2n, bo każdy gracz jest porównywany tylko z sąsiadem po każdej stronie",
+        "n-log-n": "Około n log n, bo każde przejście zmniejsza o połowę część rankingu, która wciąż jest nieposortowana",
+        "one-pass": "Około n, bo jedno przejście sortuje cały ranking"
+      },
+      "explanation": "Około n * n / 2: każde przejście porównuje do n - 1 par i potrzeba około n przejść. Przejście nie przenosi gracza aż do jego miejsca, tylko tak daleko, jak niosą go zamiany najniższego wyniku. Każdy gracz jest porównywany w każdym przejściu, a nie raz, więc koszt to nie 2n. Przejście niczego nie dzieli na pół: część do posortowania kurczy się o jednego gracza, nie o połowę."
+    },
+    "second-place-pick": {
+      "prompt": "Sortowanie przez wybieranie postawiło Bo na pierwszym miejscu. Na drugie miejsce przegląda wszystkich graczy po Bo i wybiera najwyższy wynik. Gdy dwa wyniki są równe, zostawia ten, który znalazło pierwszy. Zaznacz gracza, którego wybiera.",
+      "explanation": "Wybiera Di. Di (80) i Cy (80) mają ten sam najwyższy wynik wśród graczy po Bo, a Di jest pierwszy w przeglądzie. Fay (75) i Ana (70) mają mniej. Dlatego Di kończy przed Cy, który doszedł do 80 pierwszy."
+    },
+    "where-the-tie-lands": {
+      "prompt": "Częścią posortowaną rankingu jest Cy (80). Następny gracz to Di, który też ma 80. Gdzie sortowanie przez wstawianie zostawia Di?",
+      "options": {
+        "stays-behind": "Di zostaje za Cy, bo sortowanie przez wstawianie przesuwa gracza tylko ponad kogoś, kto ma ściśle niższy wynik",
+        "jumps-ahead": "Di przechodzi przed Cy, bo najnowszy wynik idzie pierwszy wśród równych wyników",
+        "passes-equal": "Di zamienia się z Cy, bo sortowanie przez wstawianie przesuwa gracza w lewo ponad każdego z tym samym lub niższym wynikiem",
+        "any-order": "Obie kolejności są w porządku, bo równe wyniki są w rankingu tak samo wysoko i sortowanie nie musi ich rozróżniać"
+      },
+      "explanation": "Di zostaje za Cy, bo przesuwanie kończy się, gdy gracz z przodu nie ma niższego wyniku. Przejście przed Cy postawiłoby wcześniej późniejszy wynik, czyli odwrotnie niż wymaga zasada. Zamiana przy równych wynikach zrobiłaby sortowanie niestabilnym. A choć obaj są w rankingu tak samo wysoko, gracze widzą, kto był pierwszy: zachowanie wcześniejszej kolejności to cały sens sortowania stabilnego."
+    },
+    "board-after-the-leader-is-inserted": {
+      "prompt": "Częścią posortowaną jest Cy, Di. Sortowanie przez wstawianie bierze następnego gracza, Bo, i przesuwa go w lewo ponad każdego z niższym wynikiem. Ułóż graczy tak, jak stoją w rankingu po wstawieniu Bo.",
+      "explanation": "Kolejność to Bo, Cy, Di, Ed, Ana, Fay. Bo ma więcej niż Di i niż Cy, więc mija obu i dochodzi na początek. Cy i Di zachowują kolejność, a gracze po prawej nie byli jeszcze oglądani, więc stoją tam, gdzie stali."
+    },
+    "player-in-front-of-fay": {
+      "prompt": "Bo, Cy i Di stoją na początku, a sortowanie przez wstawianie bierze po kolei Eda, Anę i Fay i każdego przesuwa w lewo ponad wszystkich z niższym wynikiem. Zaznacz gracza, który kończy bezpośrednio przed Fay.",
+      "explanation": "To Di. Fay przechodzi ponad Eda (60) i Anę (70), którzy mają mniej, i zatrzymuje się, gdy trafia na Di (80), który ma więcej. Minięcie także Di postawiłoby niższy wynik przed wyższym."
+    },
+    "cost-on-a-nearly-sorted-board": {
+      "prompt": "Ranking `n` graczy był posortowany, a po meczu jeden gracz stoi o jedno miejsce niżej, niż powinien. Ile porównań robi sortowanie przez wstawianie, żeby naprawić ranking?",
+      "options": {
+        "linear": "Około n, bo każdy gracz jest raz porównany z tym przed nim, a przesunąć trzeba tylko jednego, o jedno miejsce",
+        "always-quadratic": "Około n * n / 2, bo sortowanie przez wstawianie robi tyle samo pracy, jak wygląda ranking",
+        "n-log-n": "Około n log n, bo każdy gracz nadal musi znaleźć miejsce, dzieląc część posortowaną na pół",
+        "constant": "Około 1, bo trzeba obejrzeć tylko gracza, który się przesunął"
+      },
+      "explanation": "Około n. Każdy gracz jest porównany z tym przed nim, czyli `n - 1` porównań, a jeden z nich potrzebuje jednego ruchu więcej. Praca zależy od tego, jak daleko elementy są od swoich miejsc, więc nie zawsze jest to n * n / 2. Sortowanie przez wstawianie niczego nie dzieli na pół: idzie w lewo o jedno miejsce naraz. I nie może wiedzieć, że reszta jest w porządku, bez sprawdzenia, więc nie jest stałe."
+    }
+  },
+  "terms": {
+    "bubble-sort": {
+      "term": "bubble sort",
+      "gloss": "sortowanie bąbelkowe: sortowanie, które wielokrotnie przechodzi po tablicy i zamienia sąsiednie elementy stojące w złej kolejności."
+    },
+    "selection-sort": {
+      "term": "selection sort",
+      "gloss": "sortowanie przez wybieranie: sortowanie, które wielokrotnie wybiera najlepszy element części nieposortowanej i zamienia go na jego ostateczne miejsce."
+    },
+    "insertion-sort": {
+      "term": "insertion sort",
+      "gloss": "sortowanie przez wstawianie: sortowanie, które powiększa posortowaną część tablicy, przesuwając każdy kolejny element w lewo, aż trafi na swoje miejsce."
+    },
+    "stable-sort": {
+      "term": "stable sort",
+      "gloss": "sortowanie stabilne: sortowanie, które zachowuje elementy o równych kluczach w kolejności, jaką miały przed sortowaniem."
+    },
+    "quadratic-time": {
+      "term": "quadratic time",
+      "gloss": "czas kwadratowy: koszt, który rośnie z n × n, zapisywany O(n²): podwojenie n powiększa go około czterokrotnie."
+    }
+  },
+  "exercise": {
+    "title": "Ułóż ranking graczy",
+    "task": "Napisz `rankPlayers`, która dostaje listę graczy, każdy z `name` i `score`, i zwraca nową listę od najwyższego wyniku do najniższego. Gracze z równymi wynikami zachowują kolejność z danych wejściowych, więc sortowanie musi być [[stable-sort]]. Nie zmieniaj listy, którą dostajesz. Użyj [[insertion-sort]]: O(n²) w zupełności wystarczy.",
+    "hints": [
+      "Trzymaj posortowaną część na początku nowej listy. Każde przejście bierze następnego gracza i musi znaleźć jego miejsce w części posortowanej. Których graczy ma minąć nowy?",
+      "Przesuwaj gracza w lewo o jedno miejsce, dopóki ten przed nim ma niższy wynik. Niższych graczy przesuń w prawo i wpisz nowego w powstałą lukę.",
+      "Porównuj tylko ze ściśle niższymi wynikami. Jeśli miniesz też równe, gracze z tym samym wynikiem zamienią się miejscami i sortowanie przestanie być stabilne. Najpierw skopiuj dane wejściowe, żeby oryginalna lista została bez zmian."
+    ]
+  }
+}

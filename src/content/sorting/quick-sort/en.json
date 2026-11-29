@@ -1,0 +1,175 @@
+{
+  "title": "Quick sort",
+  "story": {
+    "title": "Triaging support tickets",
+    "summary": "A support desk has a queue of tickets, each with a priority number, and wants them grouped by priority. Instead of comparing every ticket with every other, you pick one ticket as a yardstick and sort the rest into lower and higher, again and again."
+  },
+  "uses": [
+    {
+      "title": "Sorting in standard libraries",
+      "body": "C++ `std::sort` is typically introsort: a quick sort that switches to heapsort when the recursion gets too deep, which keeps the worst case at `O(n log n)`. Java's `Arrays.sort` for arrays of numbers uses a dual-pivot quick sort."
+    },
+    {
+      "title": "Finding the k-th smallest item",
+      "body": "Quickselect uses the same partition but follows only the side that holds position `k`. It finds the median or the k-th smallest item in `O(n)` time on average, without sorting everything."
+    },
+    {
+      "title": "Sorting lists with many equal keys",
+      "body": "A three-way partition puts items smaller than, equal to and larger than the pivot into three groups. It sorts data with few distinct values, such as tickets with three priorities, without repeating work on equal keys."
+    },
+    {
+      "title": "Sorting arrays in place",
+      "body": "Partitioning works inside the array and needs only the recursion stack, about `O(log n)` extra space on average. It also reads memory in order, which is a reason quick sort is often faster than merge sort on arrays."
+    }
+  ],
+  "whenNot": "A bad pivot rule, such as always taking the last ticket, makes quick sort take `O(n²)` on sorted input, and no pivot rule is safe against every input. It is not stable: equal items can change their order. If you need a guaranteed `O(n log n)`, or a stable sort, merge sort or heapsort is the safer choice, and linked lists suit merge sort better because partitioning needs fast access by position. For a short list, insertion sort has less overhead.",
+  "outcomes": {
+    "trace-one-partition": "Trace one partition with the `store` and `scan` pointers",
+    "place-the-pivot": "Say where the pivot ends up after a partition and why",
+    "sort-each-side": "Explain why each side of the pivot is sorted on its own",
+    "find-the-worst-case": "Find the input that makes quick sort take `O(n²)`",
+    "pick-a-random-pivot": "Explain what a random pivot changes about the cost"
+  },
+  "steps": {
+    "overview": {
+      "title": "Sort around a pivot",
+      "caption": "[[quick-sort]] sorts a list by choosing one item as the [[pivot]], moving smaller items before it and larger items after it, and then sorting each side the same way. The drawing shows a finished example: the pivot 3 stands in its final place, with `2 1` before it and `5 4` after it."
+    },
+    "the-problem": {
+      "title": "Group the tickets by priority",
+      "caption": "A support desk has eight tickets, each with a priority number. You want the lowest numbers first, and comparing every ticket with every other is too slow for a long queue. The first job is to [[partition]] the row: split it around one ticket so that everything lower comes before it and everything higher after it."
+    },
+    "choose-the-pivot": {
+      "title": "Choose the pivot",
+      "caption": "Take the last ticket, 4, as the pivot. Every other ticket will be compared with it once, and tickets with a lower or equal number must end up before it. The pivot stays out of the way at the end while the others move.",
+      "keyIdea": "A partition ends with the pivot in its final sorted place."
+    },
+    "start-the-scan": {
+      "title": "Scan with two pointers",
+      "caption": "`scan` looks at one ticket after another, and `store` marks where the next low ticket belongs. Both start at the first cell. The ticket 6 is higher than the pivot 4, so it stays where it is, `scan` moves on to 3, and `store` waits."
+    },
+    "low-ticket-swaps-in": {
+      "title": "A low ticket swaps in",
+      "caption": "The ticket 3 is lower than the pivot, so it swaps places with the cell at `store`. That puts 3 at the front and sends the higher 6 to the place where 3 stood. Then `store` moves one cell to the right, and `scan` passes the ticket 8, which is higher than the pivot, and reaches 1.",
+      "keyIdea": "A ticket lower than the pivot swaps with the cell at `store`, and then `store` moves one cell right."
+    },
+    "the-low-side-grows": {
+      "title": "The low side grows",
+      "caption": "The ticket 1 is lower than the pivot, so it swaps with the cell at `store` as well. The low tickets 3 and 1 now stand together at the front. Every cell before `store` holds a ticket at most as high as the pivot, and the cells between `store` and `scan` hold higher ones."
+    },
+    "place-the-pivot": {
+      "title": "Finish the scan and place the pivot",
+      "caption": "`scan` goes on: 7 is higher, so nothing happens, and 2 is lower, so it swaps with the cell at `store`. The ticket 5 is higher, and then `scan` reaches the pivot and stops. Last, the pivot swaps with the cell at `store`, which puts 4 between the low and the high tickets.",
+      "keyIdea": "The last swap puts the pivot in its final place: everything before it is lower or equal, everything after it is higher."
+    },
+    "two-smaller-problems": {
+      "title": "Two smaller problems",
+      "caption": "The pivot 4 never moves again. No ticket crosses it, so the three tickets before it and the four after it can be sorted separately. Each side is a smaller copy of the original problem."
+    },
+    "sort-each-side": {
+      "title": "Sort each side the same way",
+      "caption": "Each side is partitioned around its own last ticket: 2 for the low side and 6 for the high side. The low side becomes `1 2 3`, and on the high side the pivot 6 lands after 5. A side with one ticket or none needs no work. This is the base case of the recursion, and the remaining `7 8` is partitioned the same way."
+    },
+    "the-worst-case": {
+      "title": "The worst case: a sorted queue",
+      "caption": "Take a queue that is already sorted, `1` to `8`, and always use the last ticket as the pivot. The pivot is the largest ticket, so the partition puts all the others on one side and the other side stays empty. Each pass then removes only one ticket, which gives about `n` passes of about `n` comparisons each.",
+      "keyIdea": "A pivot that is always the smallest or the largest ticket makes quick sort take `O(n²)`."
+    },
+    "a-random-pivot": {
+      "title": "Pick the pivot at random",
+      "caption": "A common fix is to pick the pivot at random: swap a random ticket to the end first, as the 4 is here, and then partition as before. Now no particular input is slow every time. The expected cost is `O(n log n)` for any input, but a slow run stays possible, only unlikely.",
+      "keyIdea": "A random pivot makes `O(n log n)` the expected cost on every input, though a slow run stays possible."
+    },
+    "triage-preview": {
+      "title": "Next up: triage in one pass",
+      "caption": "In Practice you write `triageTickets`, which takes priorities where 0 is low, 1 is medium and 2 is high, and returns them grouped as 0s, then 1s, then 2s. For this row it returns `0 0 0 1 1 2 2`. Partition around a middle priority, with one boundary for the low tickets and one for the high ones, so a single pass of `O(n)` is enough."
+    },
+    "where-you-meet-it": {
+      "title": "Where you will meet it",
+      "caption": "Here is where you meet quick sort and its partition outside this support queue. The note under them says when to pick something else."
+    }
+  },
+  "checks": {
+    "where-the-pivot-lands": {
+      "prompt": "The last ticket, 4, is the pivot, and the other seven tickets are moved around it. Once the partition is finished, where does the pivot stand?",
+      "options": {
+        "final-place": "In its final sorted place, because every ticket before it is lower or equal and every ticket after it is higher",
+        "far-left": "At the far left, because the pivot is moved to the front first",
+        "the-middle": "In the middle of the row, because a partition always splits the row into two equal halves",
+        "stays-last": "At the end of the row, because the pivot is never moved"
+      },
+      "explanation": "The pivot ends in its final sorted place. The partition puts every lower or equal ticket before it and every higher ticket after it, so the pivot has exactly the right number of tickets on each side. Where that is depends on the values: it is the middle only when the pivot is the median, and it is not at the end, because the last swap moves it."
+    },
+    "what-to-do-with-a-low-ticket": {
+      "prompt": "`scan` stands on the ticket 3, which is lower than the pivot 4, and `store` stands on 6. What does the partition do?",
+      "options": {
+        "swap-and-advance": "It swaps the two cells and moves `store` one cell right, because the low side grows by one ticket",
+        "leave-it": "It leaves 3 where it is and moves on, because 3 already stands before the pivot",
+        "send-to-pivot": "It moves 3 to the end next to the pivot, because low tickets belong beside the pivot",
+        "swap-with-pivot": "It swaps 3 with the pivot, because every low ticket takes the pivot's place"
+      },
+      "explanation": "It swaps 3 with the cell at `store` and moves `store` one cell right. The cells before `store` are the low side, so a new low ticket has to join them, and the ticket it replaces moves to where 3 was. Leaving 3 in place would leave the higher 6 in front of it. Tickets never swap with the pivot until the very end."
+    },
+    "store-after-the-swap": {
+      "prompt": "`scan` has found the ticket 1, which is lower than the pivot. The partition swaps it with the cell at `store` and moves `store` one cell right. Select the ticket `store` points at afterwards.",
+      "explanation": "`store` points at 8. After the swap the row starts `3 1 8 6`, and `store` moves from the second cell to the third, which holds 8. It does not stay with 6: the pointer follows the position, and the ticket 6 has moved to where 1 was."
+    },
+    "row-after-the-partition": {
+      "prompt": "`scan` still has to go through `7 2 5`, and then the pivot swaps with the cell at `store`. Arrange the row as it stands when the partition is finished.",
+      "explanation": "The row ends as `3 1 2 4 7 8 5 6`. The ticket 7 is higher and stays, 2 swaps with 8 at `store`, and 5 is higher and stays. Then `store` stands on 6, and the pivot 4 swaps with it, which puts 4 in its final place and sends 6 to the end."
+    },
+    "what-is-left-to-sort": {
+      "prompt": "The partition around 4 is finished, and the row stands as `3 1 2 4 7 8 5 6`. Which tickets still need sorting?",
+      "options": {
+        "both-sides": "The three tickets before the pivot and the four after it, each side on its own, because no ticket ever crosses the pivot",
+        "whole-row": "All eight tickets again, because the pivot only fixed one ticket",
+        "high-side-only": "Only the four tickets after the pivot, because the scan already handled the ones before it",
+        "nothing-left": "None, because the partition has already sorted the row"
+      },
+      "explanation": "Both sides still need sorting, each on its own. The partition only guarantees that the low tickets stand before the pivot and the high ones after it, not that either side is in order: `3 1 2` and `7 8 5 6` are still unsorted. The pivot is final, so the work never has to cross it again."
+    },
+    "cost-on-sorted-input": {
+      "prompt": "Suppose the queue is already sorted from 1 to 8, and the last ticket is always the pivot. How does the total work of quick sort grow with the number of tickets `n`?",
+      "options": {
+        "n-squared": "`O(n²)`, because the last ticket is the largest, so each partition removes only the pivot and leaves everything else on one side",
+        "n-log-n": "`O(n log n)`, because a sorted row splits into two equal halves around its last ticket",
+        "n-linear": "`O(n)`, because a sorted row needs no swaps",
+        "log-n": "`O(log n)`, because each partition halves the row"
+      },
+      "explanation": "The cost is `O(n²)`. The last ticket of a sorted row is its largest, so one side is empty and the other holds the remaining `n - 1` tickets. That makes about `n` partitions, each scanning about `n` tickets. A sorted row does avoid swaps that change anything, but the scan still compares every ticket."
+    },
+    "what-random-buys": {
+      "prompt": "A fix for this is to swap a randomly chosen ticket to the end and use it as the pivot. What does that buy?",
+      "options": {
+        "no-bad-input": "No input is slow every time, because the pivot's rank differs from run to run, so very uneven splits at every level are unlikely",
+        "worst-case-gone": "The `O(n²)` worst case becomes impossible, because a random pivot can never be the largest ticket",
+        "faster-pass": "Each partition pass gets faster, because the scan has fewer tickets to compare",
+        "only-sorted-input": "It helps only sorted input, because on other inputs a random pivot is no better than the last ticket"
+      },
+      "explanation": "The expected cost is `O(n log n)` on every input, because no fixed input can make the pivot bad every time. A bad run is still possible: a random pivot can happen to be the largest ticket, it is just unlikely at every level. The scan still looks at every ticket in each pass, and other inputs that hurt a fixed pivot, such as a reversed row, are helped too."
+    }
+  },
+  "terms": {
+    "quick-sort": {
+      "term": "quick sort",
+      "gloss": "A sorting algorithm that partitions the list around a pivot and then sorts the two sides the same way; it takes `O(n log n)` time on average and `O(n²)` in the worst case."
+    },
+    "pivot": {
+      "term": "pivot",
+      "gloss": "The item a partition is built around: items that belong before it are moved before it, and items that belong after it are moved after it."
+    },
+    "partition": {
+      "term": "partition",
+      "gloss": "Rearranging a list around a pivot so that lower items come before it and higher items after it, in one pass of `O(n)`."
+    }
+  },
+  "exercise": {
+    "title": "Triage the tickets",
+    "task": "Write `triageTickets`, which takes `priorities`, where 0 is low, 1 is medium and 2 is high, and returns a new array with all the 0s first, then all the 1s, then all the 2s. An empty queue gives an empty array, and `priorities` must not be changed. Sorting the array works, but a single pass of `O(n)` is possible.",
+    "hints": [
+      "Sorting would work but takes more than one pass. Think of a partition with two boundaries instead of one: where do the low tickets go, and where do the high ones go?",
+      "Keep three regions: the low tickets collected at the front, the high tickets collected at the back, and the unknown tickets in between. A `scan` index walks through the unknown region.",
+      "When `scan` finds a low ticket, swap it to the front boundary and move both forward. When it finds a high ticket, swap it to the back boundary and move only the back boundary, because the ticket that arrives has not been looked at yet. A medium ticket stays and `scan` moves on."
+    ]
+  }
+}

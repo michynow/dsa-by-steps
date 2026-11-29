@@ -1,0 +1,190 @@
+{
+  "title": "Merge sort",
+  "story": {
+    "title": "Two friends rank the same films",
+    "summary": "Ana and Ben each rank the same eight films, and you want to know how far their tastes differ: how many pairs of films does one of them put in one order and the other in the opposite order? Checking every pair works for eight films but not for a million, so you need a faster way."
+  },
+  "uses": [
+    {
+      "title": "Sorting in standard libraries",
+      "body": "Python's `sorted` and `list.sort`, and Java's sort for objects, use Timsort, an algorithm built from merge sort and insertion sort. Merging keeps equal items in their original order, which these libraries promise."
+    },
+    {
+      "title": "Sorting data larger than memory",
+      "body": "When a file does not fit in memory, a program sorts chunks that do fit, writes each sorted chunk out, and then merges the chunks into one sorted output. Databases and big-data tools sort this way."
+    },
+    {
+      "title": "Comparing rankings",
+      "body": "The number of pairs two rankings disagree on is a standard distance between them, the Kendall tau distance. Counting it with a merge is how you measure how far apart two rankings are without checking every pair."
+    },
+    {
+      "title": "Merging sorted inputs",
+      "body": "The merge step alone combines inputs that are already sorted. The command `sort -m` merges sorted files, and a log tool can merge the sorted logs of several servers by timestamp in one pass."
+    }
+  ],
+  "whenNot": "Merge sort needs extra space for the merged pieces, about as much as the list itself, so a program that must sort in place with little memory prefers heapsort or quicksort. For a short list, insertion sort has less overhead and is often faster, which is why real libraries switch to it for small pieces. And if you need only the smallest few items, a heap or a selection method does less work than sorting everything.",
+  "outcomes": {
+    "count-disagreeing-pairs": "Say which pairs two rankings disagree on and how many pairs there are to check",
+    "read-the-recursion-tree": "Read the recursion tree of merge sort and count its levels",
+    "trace-the-merge": "Trace a merge of two sorted halves, one copied cell at a time",
+    "count-pairs-while-merging": "Count disagreeing pairs during a merge",
+    "state-the-cost": "State why merge sort and the count take `O(n log n)`"
+  },
+  "steps": {
+    "overview": {
+      "title": "Sort by splitting and merging",
+      "caption": "[[merge-sort]] sorts a list by splitting it in half, sorting each half, and putting the two sorted halves together with a [[merge]]. The drawing shows a finished example: two sorted halves, `2 5` and `3 4`, and the sorted row that merging them produces."
+    },
+    "the-problem": {
+      "title": "Where do two rankings disagree?",
+      "caption": "Ana and Ben each rank the same eight films. You read Ana's list from top to bottom and write under each film the place Ben gave it, which gives the row shown. Two films form an [[inversion]] when Ana puts one above the other and Ben does the opposite. In the row, that is a pair where the earlier number is larger. Your job is to count them.",
+      "keyIdea": "A disagreement is a pair that stands in opposite orders in the two lists."
+    },
+    "count-by-hand": {
+      "title": "Checking every pair",
+      "caption": "The first two numbers, 5 and 2, are one disagreeing pair: Ana ranks that film above the second, and Ben ranks it below. Checking every pair this way means comparing each film with each film after it. The work grows with the square of the list: ten times as many films means about a hundred times as many pairs.",
+      "keyIdea": "Checking every pair costs about `n²` comparisons for `n` films."
+    },
+    "split-in-halves": {
+      "title": "Split the list in half",
+      "caption": "Merge sort is a [[divide-and-conquer]] method: split the problem into smaller copies of itself, solve those, and combine the answers. Here the row splits into a left half and a right half. A disagreeing pair is either inside the left half, inside the right half, or has one film in each half, and you can count each kind separately.",
+      "keyIdea": "Divide and conquer splits a problem, solves the pieces and combines the answers."
+    },
+    "keep-splitting": {
+      "title": "Keep halving until one film is left",
+      "caption": "Each half is solved the same way, by splitting it again. The left half now stands as two pairs, `5 2` and `7 1`, and the right half splits the same way. A single film is the base case: it is already sorted and has no pairs. Eight films need three rounds of halving, and every round still covers all eight films.",
+      "keyIdea": "Halving `n` films takes about `log n` rounds, and each round touches all `n` films."
+    },
+    "sort-the-halves": {
+      "title": "Merge the small pieces back up",
+      "caption": "On the way back up, each pair of sorted pieces is merged into one sorted piece. The pairs `5 2` and `7 1` become the sorted left half `1 2 5 7`, and the right half becomes `3 4 6 8` the same way. While merging the pairs you also counted the disagreements inside each half: 4 in the left half and 4 in the right half."
+    },
+    "start-the-merge": {
+      "title": "Merge: copy the smaller front cell",
+      "caption": "A merge looks at the front cell of each sorted half and copies the smaller one into the result. The fronts are 1 and 3, so 1 goes first, and then 2 goes, because 2 is smaller than 3. Both cells came from the left half, so no film from the right half has been passed so far."
+    },
+    "the-right-film-wins": {
+      "title": "A cell from the right jumps ahead",
+      "caption": "The fronts are now 5 and 3, so the cell 3 from the right half is copied. In Ana's list the films 5 and 7 stood before this film, yet Ben ranks it higher than both. It jumps over the two cells still waiting in the left half, and each of those is one disagreeing pair with one film in each half.",
+      "keyIdea": "When a right cell is copied, it adds one disagreement for each cell still waiting in the left half."
+    },
+    "count-the-jump": {
+      "title": "Count the jumps",
+      "caption": "The cell 4 from the right half is copied next, and 5 and 7 are still waiting on the left. It jumps over both, which adds 2 more, so the merge has counted 4 disagreements between the halves so far. A cell copied from the left half adds nothing, because every cell that is still waiting on the right is larger."
+    },
+    "finish-the-merge": {
+      "title": "Finish the merge",
+      "caption": "The merge copies 5 from the left and 6 from the right. The cell 6 jumps over 7, which adds 1. Then 7 and 8 follow with no new jumps. Between the halves there were 5 disagreements, so the whole list has 4 + 4 + 5 = 13, and the result is the sorted row 1 to 8."
+    },
+    "why-n-log-n": {
+      "title": "Why the cost is n log n",
+      "caption": "Draw the recursion tree: the top merge handles all 8 films, the next level has two merges of 4 films, and the one below has four merges of 2. Every level copies each film once, and there are about `log n` levels. Doubling the list adds one level, not a whole new copy of the work. The merged pieces take extra space about the size of the list.",
+      "keyIdea": "About `log n` levels, each doing about `n` work, give `O(n log n)`."
+    },
+    "count-preview": {
+      "title": "Next up: count the disagreements",
+      "caption": "In Practice you write `countDisagreements`, which takes the row of places, such as this one, and returns the number of disagreeing pairs. For this row it returns 13. Checking every pair is too slow for long rankings, so build the count into a merge."
+    },
+    "where-you-meet-it": {
+      "title": "Where you will meet it",
+      "caption": "Here is where you meet merge sort and its merge outside this film example. The note under them says when to pick something else."
+    }
+  },
+  "checks": {
+    "pairs-to-compare": {
+      "prompt": "To count the disagreements by hand you compare each film with every film after it in the row. How many pairs is that for eight films?",
+      "options": {
+        "twenty-eight": "28, because the first film pairs with 7 later films, the next with 6, and so on: 7 + 6 + 5 + 4 + 3 + 2 + 1",
+        "eight": "8, because each film is compared once, with the film next to it",
+        "fifty-six": "56, because each of the 8 films is compared with the 7 others",
+        "sixty-four": "64, because every film is compared with every film, itself included"
+      },
+      "explanation": "There are 28 pairs, because each film pairs only with the films after it: 7 + 6 + 5 + 4 + 3 + 2 + 1. Comparing only neighbours would miss pairs that are far apart in the row. Counting 8 times 7 counts each pair twice, once from each side, and a film is never paired with itself."
+    },
+    "cross-pairs-and-sorting": {
+      "prompt": "Pairs with one film in the left half and one in the right half still have to be counted. Does sorting each half first change how many of those pairs disagree?",
+      "options": {
+        "unchanged": "No, because sorting a half only moves films inside that half, so each of these pairs still has one film on each side",
+        "fewer": "Yes, it removes some, because sorted halves hold fewer out-of-order pairs",
+        "more": "Yes, it adds some, because moving films changes who stands before whom",
+        "never-counted": "No, because pairs across the halves are never counted at all"
+      },
+      "explanation": "The count does not change. Sorting a half moves films only within that half, so a film in the left half stays before every film in the right half. That is why you may sort the halves first and then count the pairs across them. Pairs inside a half do change while it is sorted, which is why they are counted during that sorting. The pairs across the halves are counted too, in the merge."
+    },
+    "rounds-of-halving": {
+      "prompt": "Start from all 8 films and halve every piece again and again. How many rounds does it take until every piece is a single film?",
+      "options": {
+        "three-rounds": "3, because 8 becomes 4, then 2, then 1",
+        "eight-rounds": "8, because each film needs a round of its own",
+        "four-rounds": "4, because 8 divided by 2 is 4",
+        "two-rounds": "2, because one split makes two halves and each half is split once"
+      },
+      "explanation": "It takes 3 rounds, because 8 halves to 4, then to 2, then to 1. Each round halves the size of every piece, so the number of rounds grows with `log n`, not with `n`. Stopping after one split of each half leaves pieces of 2 films, which are not single films yet."
+    },
+    "right-half-sorted": {
+      "prompt": "The right half, `8 3 6 4`, splits into `8 3` and `6 4`, which are sorted and merged the same way as on the left. Arrange the right half as it stands afterwards.",
+      "explanation": "The right half ends up as `3 4 6 8`. The pairs become `3 8` and `4 6`, and merging them copies the smaller front cell each time: 3, then 4, then 6, then 8."
+    },
+    "next-cell-copied": {
+      "prompt": "The merge copies the smaller of the two front cells. Select the cell it copies next.",
+      "explanation": "It copies 3 from the right half. The front of the left half is 5 and the front of the right half is 3, and 3 is smaller. Taking 5 would put a larger cell before a smaller one in the result."
+    },
+    "disagreements-added-by-four": {
+      "prompt": "The merge copies 4 from the right half next, while 5 and 7 still wait in the left half. How many new disagreeing pairs does that add?",
+      "options": {
+        "two-more": "2, because 4 jumps over 5 and 7, and both stood before this film in Ana's list",
+        "one-more": "1, because 4 is only compared with the front cell 5",
+        "none-more": "0, because 4 is already in its final place",
+        "four-more": "4, because 4 is also out of order with 1, 2 and 3 in the result"
+      },
+      "explanation": "It adds 2, one for each cell still waiting in the left half. The merge compares only the front cells, but the cell behind the front is larger still, so 4 jumps over both 5 and 7. Landing in its final place is exactly what makes it a jump. The cells 1, 2 and 3 are smaller and already in the result, so they are not out of order with 4."
+    },
+    "disagreements-in-the-rest": {
+      "prompt": "So far the merge has counted 4 disagreements between the halves. The rest of the merge copies 5, 6, 7 and 8. How many more does it add?",
+      "options": {
+        "one-in-the-rest": "1, because only 6 jumps over a cell still waiting in the left half, namely 7",
+        "none-in-the-rest": "0, because 5 and 6 are already in their final places",
+        "two-in-the-rest": "2, because both 6 and 8 come from the right half",
+        "three-in-the-rest": "3, because 6 jumps over 7 and 8 jumps over 5 and 7"
+      },
+      "explanation": "It adds 1. The merge copies 5 from the left, adding nothing. Then 6 comes from the right while 7 still waits on the left, so it jumps over 1 cell. After 7, the cell 8 comes from the right with nothing left waiting on the left, so it adds 0. The cell 8 does not jump over 5, because 5 was already copied."
+    },
+    "total-cost": {
+      "prompt": "Every level of the recursion tree merges all `n` films once, and there are about `log n` levels. What is the total cost of merge sort, and of counting the disagreements this way?",
+      "options": {
+        "n-log-n": "`O(n log n)`, because about `log n` levels each do about `n` work",
+        "n-squared": "`O(n²)`, because every pair of films is still compared",
+        "n-linear": "`O(n)`, because each film is copied once",
+        "log-n": "`O(log n)`, because the list is halved at every level"
+      },
+      "explanation": "The cost is `O(n log n)`: about `log n` levels, each doing about `n` work. The merge never compares all pairs, because it counts the jumps in one step instead of one by one. A film is copied once per level, not once in total. The halving only gives the number of levels, and every level still touches all the films."
+    }
+  },
+  "terms": {
+    "merge-sort": {
+      "term": "merge sort",
+      "gloss": "A sorting algorithm that splits the list in half, sorts each half the same way, and merges the two sorted halves; it takes `O(n log n)` time."
+    },
+    "merge": {
+      "term": "merge",
+      "gloss": "Combining two sorted lists into one sorted list by repeatedly copying the smaller of the two front cells."
+    },
+    "inversion": {
+      "term": "inversion",
+      "gloss": "A pair of positions i < j whose values are out of order, that is, where the earlier value is larger than the later one."
+    },
+    "divide-and-conquer": {
+      "term": "divide and conquer",
+      "gloss": "A method that splits a problem into smaller copies of itself, solves each, and combines the answers."
+    }
+  },
+  "exercise": {
+    "title": "Count the disagreements",
+    "task": "Ana and Ben rank the same films. Write `countDisagreements`, which takes `ranking`, the place Ben gave to each film in Ana's order, and returns how many pairs of positions `i < j` have `ranking[i] > ranking[j]`. Equal places do not count as a disagreement. An empty or one-film list gives 0. A loop over all pairs is too slow for long lists, so use a merge to finish in `O(n log n)`.",
+    "hints": [
+      "Counting every pair takes about `n²` steps. Think about merge sort: it already looks at the two halves of the list separately, so what could it count about pairs split between the halves?",
+      "Pairs inside a half are counted by the recursive calls. For the pairs across the halves, sorting the halves does not change their number, so count them while merging the two sorted halves.",
+      "During the merge, when you copy a cell from the right half, ask how many cells still wait in the left half, and add that number. When the two front cells are equal, copy the left one, so equal places do not count."
+    ]
+  }
+}

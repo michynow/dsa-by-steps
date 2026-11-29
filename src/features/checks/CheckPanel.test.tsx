@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import type { ReactElement, ReactNode } from 'react';
 import { I18nextProvider } from 'react-i18next';
 import type { CheckMessages } from '@/content';
-import { checkKey, lessonKey } from '@/domain';
+import { checkKey, emptyScene, lessonKey } from '@/domain';
 import type { Check } from '@/domain';
 import { createI18n } from '../locale';
 import { createMemoryProgressRepository, createProgressStore, ProgressProvider } from '../progress';
@@ -18,7 +18,6 @@ const predict: Check = {
   id: 'p1',
   correct: { structureId: 's', elementId: 'e2' },
 };
-const order: Check = { kind: 'order', id: 'o1', structureId: 's', correct: ['e1', 'e2'] };
 const messages: CheckMessages = {
   prompt: 'Which one?',
   options: { a: 'Alpha', b: 'Bravo', c: 'Charlie' },
@@ -27,10 +26,10 @@ const messages: CheckMessages = {
 const e1 = { structureId: 's', elementId: 'e1' };
 
 function Harness(props: { readonly check: Check; readonly msgs?: CheckMessages }): ReactElement {
-  const session = useCheckSession(lesson, props.check);
+  const session = useCheckSession(lesson, props.check, emptyScene);
   return (
     <>
-      <CheckPanel session={session} messages={props.msgs ?? messages} />
+      <CheckPanel session={session} messages={props.msgs ?? messages} scene={emptyScene} />
       <button
         onClick={() => {
           session.select(e1);
@@ -223,17 +222,6 @@ describe('CheckPanel predict', () => {
   });
 });
 
-describe('CheckPanel order', () => {
-  it('renders the prompt with no controls', () => {
-    renderPanel(order);
-    expect(screen.getByText('Which one?')).toBeInTheDocument();
-    expect(screen.getByText('Because bravo.')).toBeInTheDocument();
-    expect(screen.queryAllByRole('button').map((button) => button.textContent)).toEqual([
-      'stage select',
-    ]);
-  });
-});
-
 describe('useStepCheckBinding', () => {
   it('returns settled, selection and a panel consistent with the session', () => {
     const store = createProgressStore(createMemoryProgressRepository());
@@ -245,9 +233,12 @@ describe('useStepCheckBinding', () => {
         </I18nextProvider>
       );
     }
-    const { result } = renderHook(() => useStepCheckBinding(lesson, predict, messages), {
-      wrapper,
-    });
+    const { result } = renderHook(
+      () => useStepCheckBinding(lesson, predict, messages, emptyScene),
+      {
+        wrapper,
+      },
+    );
     expect(result.current.settled).toBe(false);
     expect(result.current.selection?.selected).toBeNull();
     render(<>{result.current.panel}</>, { wrapper });
@@ -321,12 +312,5 @@ describe('CheckPanel Your turn card', () => {
     await user.click(screen.getByRole('radio', { name: 'Bravo' }));
     await user.click(screen.getByRole('button', { name: 'Check answer' }));
     expect(screen.getByText('Because bravo.')).toHaveClass('explanation');
-  });
-
-  it('renders an Order Check as a plain info card, not a Your turn region', () => {
-    renderPanel(order);
-    expect(screen.queryByRole('region', { name: 'Your turn' })).not.toBeInTheDocument();
-    expect(screen.queryByText('Your turn · Check')).not.toBeInTheDocument();
-    expect(screen.getByText('Which one?')).toBeInTheDocument();
   });
 });

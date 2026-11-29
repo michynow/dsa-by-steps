@@ -12,5 +12,9 @@
   "header": "Your turn · Check",
   "misses": "Misses {count} of {max}",
   "doneCorrect": "Correct",
-  "doneRevealed": "Answer shown"
+  "doneRevealed": "Answer shown",
+  "orderHint": "Drag the items into order, or use the arrow buttons, then check your answer.",
+  "moveUp": "Move {item} up",
+  "moveDown": "Move {item} down",
+  "moved": "{item} is now at position {position}."
 }

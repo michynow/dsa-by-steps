@@ -1,0 +1,175 @@
+{
+  "title": "Sortowanie szybkie",
+  "story": {
+    "title": "Segregowanie zgłoszeń w pomocy technicznej",
+    "summary": "Dział pomocy technicznej ma kolejkę zgłoszeń, a każde ma numer priorytetu. Chcesz je pogrupować według priorytetu. Zamiast porównywać każde zgłoszenie z każdym innym, wybierasz jedno jako miarkę i dzielisz resztę na niższe i wyższe, raz za razem."
+  },
+  "uses": [
+    {
+      "title": "Sortowanie w bibliotekach standardowych",
+      "body": "`std::sort` w C++ to zwykle introsort: sortowanie szybkie, które przy zbyt głębokiej rekurencji przechodzi na heapsort, dzięki czemu pesymistyczny przypadek zostaje na poziomie `O(n log n)`. `Arrays.sort` w Javie dla tablic liczb używa sortowania szybkiego z dwoma elementami osiowymi."
+    },
+    {
+      "title": "Szukanie k-tego najmniejszego elementu",
+      "body": "Quickselect używa tego samego podziału, ale idzie tylko w tę stronę, w której leży pozycja `k`. Znajduje medianę albo k-ty najmniejszy element średnio w czasie `O(n)`, bez sortowania wszystkiego."
+    },
+    {
+      "title": "Sortowanie list z wieloma równymi kluczami",
+      "body": "Podział trójstronny układa elementy mniejsze, równe i większe od elementu osiowego w trzy grupy. Sortuje dane z kilkoma różnymi wartościami, takie jak zgłoszenia z trzema priorytetami, bez powtarzania pracy dla równych kluczy."
+    },
+    {
+      "title": "Sortowanie tablic w miejscu",
+      "body": "Podział działa wewnątrz tablicy i potrzebuje tylko stosu rekurencji, średnio około `O(log n)` dodatkowej pamięci. Czyta też pamięć po kolei, i to jest jeden z powodów, dla których sortowanie szybkie bywa na tablicach szybsze niż sortowanie przez scalanie."
+    }
+  ],
+  "whenNot": "Zła reguła wyboru elementu osiowego, na przykład zawsze ostatni element, sprawia, że sortowanie szybkie na posortowanych danych działa w czasie `O(n²)`, a żadna reguła nie jest bezpieczna dla każdych danych. Nie jest stabilne: równe elementy mogą zmienić kolejność. Jeśli potrzebujesz gwarantowanego `O(n log n)` albo stabilności, bezpieczniejsze jest sortowanie przez scalanie lub heapsort, a listy powiązane lepiej pasują do scalania, bo podział wymaga szybkiego dostępu po pozycji. Dla krótkiej listy sortowanie przez wstawianie ma mniejszy narzut.",
+  "outcomes": {
+    "trace-one-partition": "Prześledzić jeden podział za pomocą wskaźników `store` i `scan`",
+    "place-the-pivot": "Powiedzieć, gdzie po podziale ląduje element osiowy i dlaczego",
+    "sort-each-side": "Wyjaśnić, dlaczego każdą stronę elementu osiowego sortuje się osobno",
+    "find-the-worst-case": "Znaleźć dane, przy których sortowanie szybkie działa w czasie `O(n²)`",
+    "pick-a-random-pivot": "Wyjaśnić, co zmienia losowy element osiowy w koszcie"
+  },
+  "steps": {
+    "overview": {
+      "title": "Sortowanie wokół elementu osiowego",
+      "caption": "[[quick-sort]] (sortowanie szybkie) sortuje listę, wybierając jeden element jako [[pivot]] (element osiowy), przenosząc mniejsze elementy przed niego, a większe za niego, a potem sortując każdą stronę w ten sam sposób. Rysunek pokazuje gotowy przykład: element osiowy 3 stoi na swoim ostatecznym miejscu, przed nim jest `2 1`, a za nim `5 4`."
+    },
+    "the-problem": {
+      "title": "Pogrupuj zgłoszenia według priorytetu",
+      "caption": "Dział pomocy ma osiem zgłoszeń, każde z numerem priorytetu. Chcesz mieć najniższe numery na początku, a porównywanie każdego zgłoszenia z każdym jest za wolne dla długiej kolejki. Pierwsze zadanie to [[partition]] (podział) rzędu: rozdzielenie go wokół jednego zgłoszenia tak, żeby wszystko niższe było przed nim, a wszystko wyższe za nim."
+    },
+    "choose-the-pivot": {
+      "title": "Wybierz element osiowy",
+      "caption": "Weź ostatnie zgłoszenie, 4, jako element osiowy. Każde inne zgłoszenie zostanie z nim porównane raz, a zgłoszenia z niższym lub równym numerem muszą wylądować przed nim. Element osiowy czeka z boku na końcu, kiedy inne się przesuwają.",
+      "keyIdea": "Podział kończy się tym, że element osiowy stoi na swoim ostatecznym posortowanym miejscu."
+    },
+    "start-the-scan": {
+      "title": "Przeglądanie dwoma wskaźnikami",
+      "caption": "`scan` patrzy na kolejne zgłoszenia jedno po drugim, a `store` wskazuje, gdzie trafi następne niskie zgłoszenie. Oba zaczynają w pierwszej komórce. Zgłoszenie 6 jest wyższe niż element osiowy 4, więc zostaje tam, gdzie jest, `scan` przechodzi do 3, a `store` czeka."
+    },
+    "low-ticket-swaps-in": {
+      "title": "Niskie zgłoszenie wymienia się miejscami",
+      "caption": "Zgłoszenie 3 jest niższe niż element osiowy, więc zamienia się miejscami z komórką wskazywaną przez `store`. To stawia 3 na początku, a wyższe 6 trafia tam, gdzie stało 3. Potem `store` przesuwa się o jedną komórkę w prawo, a `scan` mija zgłoszenie 8, które jest wyższe niż element osiowy, i dochodzi do 1.",
+      "keyIdea": "Zgłoszenie niższe niż element osiowy zamienia się z komórką wskazywaną przez `store`, a potem `store` przesuwa się o jedną komórkę w prawo."
+    },
+    "the-low-side-grows": {
+      "title": "Strona niskich rośnie",
+      "caption": "Zgłoszenie 1 jest niższe niż element osiowy, więc też zamienia się z komórką wskazywaną przez `store`. Niskie zgłoszenia 3 i 1 stoją teraz razem na początku. Każda komórka przed `store` zawiera zgłoszenie co najwyżej tak wysokie jak element osiowy, a komórki między `store` a `scan` zawierają wyższe."
+    },
+    "place-the-pivot": {
+      "title": "Dokończ przegląd i ustaw element osiowy",
+      "caption": "`scan` idzie dalej: 7 jest wyższe, więc nic się nie dzieje, a 2 jest niższe, więc zamienia się z komórką wskazywaną przez `store`. Zgłoszenie 5 jest wyższe, a potem `scan` dochodzi do elementu osiowego i staje. Na końcu element osiowy zamienia się z komórką wskazywaną przez `store`, co stawia 4 między niskimi a wysokimi zgłoszeniami.",
+      "keyIdea": "Ostatnia zamiana stawia element osiowy na ostatecznym miejscu: wszystko przed nim jest niższe lub równe, wszystko za nim jest wyższe."
+    },
+    "two-smaller-problems": {
+      "title": "Dwa mniejsze problemy",
+      "caption": "Element osiowy 4 już się nie rusza. Żadne zgłoszenie go nie przekracza, więc trzy zgłoszenia przed nim i cztery za nim można sortować osobno. Każda strona jest mniejszą kopią pierwotnego problemu."
+    },
+    "sort-each-side": {
+      "title": "Posortuj każdą stronę tak samo",
+      "caption": "Każda strona jest dzielona wokół własnego ostatniego zgłoszenia: 2 dla strony niskich i 6 dla strony wysokich. Strona niskich staje się `1 2 3`, a na stronie wysokich element osiowy 6 ląduje za 5. Strona z jednym zgłoszeniem albo żadnym nie wymaga pracy. To przypadek bazowy rekurencji, a pozostałe `7 8` dzieli się tak samo."
+    },
+    "the-worst-case": {
+      "title": "Najgorszy przypadek: posortowana kolejka",
+      "caption": "Weź kolejkę, która jest już posortowana, od `1` do `8`, i zawsze używaj ostatniego zgłoszenia jako elementu osiowego. Element osiowy jest największym zgłoszeniem, więc podział wrzuca wszystkie inne na jedną stronę, a druga zostaje pusta. Każdy przebieg usuwa wtedy tylko jedno zgłoszenie, co daje około `n` przebiegów po około `n` porównań.",
+      "keyIdea": "Element osiowy, który zawsze jest najmniejszym albo największym zgłoszeniem, sprawia, że sortowanie szybkie działa w czasie `O(n²)`."
+    },
+    "a-random-pivot": {
+      "title": "Losowy element osiowy",
+      "caption": "Typowy sposób to wybrać element osiowy losowo: najpierw zamienić losowe zgłoszenie z ostatnim, tak jak tu 4, a potem dzielić jak wcześniej. Teraz żadne konkretne dane nie są wolne za każdym razem. Oczekiwany koszt to `O(n log n)` dla każdych danych, ale wolne uruchomienie nadal jest możliwe, tylko mało prawdopodobne.",
+      "keyIdea": "Losowy element osiowy sprawia, że `O(n log n)` jest oczekiwanym kosztem dla każdych danych, choć wolne uruchomienie nadal jest możliwe."
+    },
+    "triage-preview": {
+      "title": "Dalej: segregowanie w jednym przebiegu",
+      "caption": "W Practice piszesz `triageTickets`, która przyjmuje priorytety, gdzie 0 to niski, 1 to średni, a 2 to wysoki, i zwraca je pogrupowane: najpierw 0, potem 1, potem 2. Dla tego rzędu zwraca `0 0 0 1 1 2 2`. Dziel wokół środkowego priorytetu, z jedną granicą dla niskich zgłoszeń i jedną dla wysokich, więc wystarczy jeden przebieg w czasie `O(n)`."
+    },
+    "where-you-meet-it": {
+      "title": "Gdzie to spotkasz",
+      "caption": "Tu spotykasz sortowanie szybkie i jego podział poza tą kolejką zgłoszeń. Uwaga pod spodem mówi, kiedy wybrać coś innego."
+    }
+  },
+  "checks": {
+    "where-the-pivot-lands": {
+      "prompt": "Ostatnie zgłoszenie, 4, jest elementem osiowym, a pozostałe siedem zgłoszeń przesuwa się wokół niego. Gdzie stoi element osiowy, gdy podział jest skończony?",
+      "options": {
+        "final-place": "Na swoim ostatecznym posortowanym miejscu, bo każde zgłoszenie przed nim jest niższe lub równe, a każde za nim wyższe",
+        "far-left": "Na samym początku, bo element osiowy przenosi się najpierw na przód",
+        "the-middle": "Na środku rzędu, bo podział zawsze dzieli rząd na dwie równe połowy",
+        "stays-last": "Na końcu rzędu, bo element osiowy nigdy się nie rusza"
+      },
+      "explanation": "Element osiowy kończy na swoim ostatecznym posortowanym miejscu. Podział stawia przed nim każde niższe lub równe zgłoszenie, a za nim każde wyższe, więc po obu stronach jest dokładnie tyle zgłoszeń, ile trzeba. To, gdzie to jest, zależy od wartości: środek tylko wtedy, gdy element osiowy jest medianą, a nie koniec, bo ostatnia zamiana go przenosi."
+    },
+    "what-to-do-with-a-low-ticket": {
+      "prompt": "`scan` stoi na zgłoszeniu 3, które jest niższe niż element osiowy 4, a `store` stoi na 6. Co robi podział?",
+      "options": {
+        "swap-and-advance": "Zamienia te dwie komórki i przesuwa `store` o jedną komórkę w prawo, bo strona niskich rośnie o jedno zgłoszenie",
+        "leave-it": "Zostawia 3 tam, gdzie jest, i idzie dalej, bo 3 już stoi przed elementem osiowym",
+        "send-to-pivot": "Przenosi 3 na koniec obok elementu osiowego, bo niskie zgłoszenia należą obok elementu osiowego",
+        "swap-with-pivot": "Zamienia 3 z elementem osiowym, bo każde niskie zgłoszenie zajmuje miejsce elementu osiowego"
+      },
+      "explanation": "Zamienia 3 z komórką wskazywaną przez `store` i przesuwa `store` o jedną komórkę w prawo. Komórki przed `store` tworzą stronę niskich, więc nowe niskie zgłoszenie musi do nich dołączyć, a zgłoszenie, które zastąpiło, trafia tam, gdzie stało 3. Zostawienie 3 na miejscu zostawiłoby wyższe 6 przed nim. Zgłoszenia nigdy nie zamieniają się z elementem osiowym aż do samego końca."
+    },
+    "store-after-the-swap": {
+      "prompt": "`scan` znalazł zgłoszenie 1, które jest niższe niż element osiowy. Podział zamienia je z komórką wskazywaną przez `store` i przesuwa `store` o jedną komórkę w prawo. Zaznacz zgłoszenie, na które `store` wskazuje potem.",
+      "explanation": "`store` wskazuje 8. Po zamianie rząd zaczyna się od `3 1 8 6`, a `store` przechodzi z drugiej komórki do trzeciej, w której jest 8. Nie zostaje przy 6: wskaźnik idzie za pozycją, a zgłoszenie 6 trafiło tam, gdzie było 1."
+    },
+    "row-after-the-partition": {
+      "prompt": "`scan` musi jeszcze przejść przez `7 2 5`, a potem element osiowy zamienia się z komórką wskazywaną przez `store`. Ułóż rząd tak, jak stoi po skończonym podziale.",
+      "explanation": "Rząd kończy jako `3 1 2 4 7 8 5 6`. Zgłoszenie 7 jest wyższe i zostaje, 2 zamienia się z 8 w miejscu `store`, a 5 jest wyższe i zostaje. Potem `store` stoi na 6 i element osiowy 4 zamienia się z nim, co stawia 4 na ostatecznym miejscu, a 6 na końcu."
+    },
+    "what-is-left-to-sort": {
+      "prompt": "Podział wokół 4 jest skończony, a rząd wygląda tak: `3 1 2 4 7 8 5 6`. Które zgłoszenia nadal trzeba posortować?",
+      "options": {
+        "both-sides": "Trzy zgłoszenia przed elementem osiowym i cztery za nim, każdą stronę osobno, bo żadne zgłoszenie nigdy nie przekracza elementu osiowego",
+        "whole-row": "Wszystkie osiem zgłoszeń od nowa, bo element osiowy ustalił tylko jedno zgłoszenie",
+        "high-side-only": "Tylko cztery zgłoszenia za elementem osiowym, bo przegląd już obsłużył te przed nim",
+        "nothing-left": "Żadnych, bo podział już posortował rząd"
+      },
+      "explanation": "Nadal trzeba posortować obie strony, każdą osobno. Podział gwarantuje tylko, że niskie zgłoszenia stoją przed elementem osiowym, a wysokie za nim, a nie że któraś strona jest w porządku: `3 1 2` i `7 8 5 6` nadal są nieposortowane. Element osiowy jest ostateczny, więc praca nigdy nie musi go przekraczać."
+    },
+    "cost-on-sorted-input": {
+      "prompt": "Załóżmy, że kolejka jest już posortowana od 1 do 8, a ostatnie zgłoszenie jest zawsze elementem osiowym. Jak rośnie całkowita praca sortowania szybkiego wraz z liczbą zgłoszeń `n`?",
+      "options": {
+        "n-squared": "`O(n²)`, bo ostatnie zgłoszenie jest największe, więc każdy podział usuwa tylko element osiowy i zostawia całą resztę po jednej stronie",
+        "n-log-n": "`O(n log n)`, bo posortowany rząd dzieli się na dwie równe połowy wokół swojego ostatniego zgłoszenia",
+        "n-linear": "`O(n)`, bo posortowany rząd nie wymaga zamian",
+        "log-n": "`O(log n)`, bo każdy podział zmniejsza rząd o połowę"
+      },
+      "explanation": "Koszt to `O(n²)`. Ostatnie zgłoszenie posortowanego rzędu jest jego największym, więc jedna strona jest pusta, a druga zawiera pozostałe `n - 1` zgłoszeń. To daje około `n` podziałów, każdy przeglądający około `n` zgłoszeń. Posortowany rząd rzeczywiście unika zamian, które coś zmieniają, ale przegląd nadal porównuje każde zgłoszenie."
+    },
+    "what-random-buys": {
+      "prompt": "Sposób na to to zamienić losowo wybrane zgłoszenie z ostatnim i użyć go jako elementu osiowego. Co to daje?",
+      "options": {
+        "no-bad-input": "Żadne dane nie są wolne za każdym razem, bo ranga elementu osiowego różni się między uruchomieniami, więc bardzo nierówne podziały na każdym poziomie są mało prawdopodobne",
+        "worst-case-gone": "Pesymistyczny przypadek `O(n²)` staje się niemożliwy, bo losowy element osiowy nigdy nie może być największym zgłoszeniem",
+        "faster-pass": "Każdy przebieg podziału jest szybszy, bo przegląd ma mniej zgłoszeń do porównania",
+        "only-sorted-input": "Pomaga tylko dla posortowanych danych, bo przy innych danych losowy element osiowy nie jest lepszy niż ostatnie zgłoszenie"
+      },
+      "explanation": "Oczekiwany koszt to `O(n log n)` dla każdych danych, bo żadne ustalone dane nie mogą sprawić, że element osiowy jest zły za każdym razem. Złe uruchomienie nadal jest możliwe: losowy element osiowy może się okazać największym zgłoszeniem, tylko że na każdym poziomie to mało prawdopodobne. Przegląd nadal patrzy na każde zgłoszenie w każdym przebiegu, a inne dane, które szkodzą stałemu elementowi osiowemu, jak odwrócony rząd, też zyskują."
+    }
+  },
+  "terms": {
+    "quick-sort": {
+      "term": "quick sort",
+      "gloss": "sortowanie szybkie: algorytm sortowania, który dzieli listę wokół elementu osiowego, a potem tak samo sortuje obie strony; działa średnio w czasie `O(n log n)`, a w najgorszym przypadku `O(n²)`."
+    },
+    "pivot": {
+      "term": "pivot",
+      "gloss": "element osiowy: element, wokół którego buduje się podział: elementy, które mają być przed nim, przenosi się przed niego, a te, które mają być za nim, za niego."
+    },
+    "partition": {
+      "term": "partition",
+      "gloss": "podział: ułożenie listy wokół elementu osiowego tak, żeby niższe elementy były przed nim, a wyższe za nim, w jednym przebiegu w czasie `O(n)`."
+    }
+  },
+  "exercise": {
+    "title": "Posegreguj zgłoszenia",
+    "task": "Napisz `triageTickets`, która przyjmuje `priorities`, gdzie 0 to niski, 1 to średni, a 2 to wysoki priorytet, i zwraca nową tablicę z wszystkimi 0 na początku, potem wszystkimi 1, potem wszystkimi 2. Pusta kolejka daje pustą tablicę, a `priorities` nie wolno zmieniać. Posortowanie tablicy działa, ale możliwy jest jeden przebieg w czasie `O(n)`.",
+    "hints": [
+      "Sortowanie zadziała, ale wymaga więcej niż jednego przebiegu. Pomyśl o podziale z dwiema granicami zamiast jednej: gdzie trafiają niskie zgłoszenia, a gdzie wysokie?",
+      "Utrzymuj trzy obszary: niskie zgłoszenia zebrane na początku, wysokie zebrane na końcu i nieznane zgłoszenia pośrodku. Indeks `scan` przechodzi przez obszar nieznanych.",
+      "Gdy `scan` znajdzie niskie zgłoszenie, zamień je na przednią granicę i przesuń obie do przodu. Gdy znajdzie wysokie, zamień je na tylną granicę i przesuń tylko tylną granicę, bo zgłoszenie, które przyszło, nie było jeszcze oglądane. Średnie zgłoszenie zostaje, a `scan` idzie dalej."
+    ]
+  }
+}

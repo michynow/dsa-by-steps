@@ -1,0 +1,190 @@
+{
+  "title": "Merge sort",
+  "story": {
+    "title": "Dwoje przyjaciół układa ranking tych samych filmów",
+    "summary": "Ania i Bartek układają ranking tych samych ośmiu filmów, a ty chcesz wiedzieć, jak bardzo różnią się ich gusta: ile par filmów jedno z nich stawia w jednej kolejności, a drugie w odwrotnej? Sprawdzenie każdej pary działa dla ośmiu filmów, ale nie dla miliona, więc potrzebujesz szybszego sposobu."
+  },
+  "uses": [
+    {
+      "title": "Sortowanie w bibliotekach standardowych",
+      "body": "`sorted` i `list.sort` w Pythonie oraz sortowanie obiektów w Javie używają Timsorta, algorytmu zbudowanego z merge sorta i sortowania przez wstawianie. Scalanie zachowuje kolejność równych elementów, co te biblioteki gwarantują."
+    },
+    {
+      "title": "Sortowanie danych większych niż pamięć",
+      "body": "Gdy plik nie mieści się w pamięci, program sortuje kawałki, które się mieszczą, zapisuje każdy posortowany kawałek, a potem scala je w jedno posortowane wyjście. W ten sposób sortują bazy danych i narzędzia do dużych zbiorów danych."
+    },
+    {
+      "title": "Porównywanie rankingów",
+      "body": "Liczba par, w których dwa rankingi się różnią, to standardowa odległość między nimi, odległość Kendalla tau. Policzenie jej przy scalaniu pozwala zmierzyć, jak daleko od siebie są dwa rankingi, bez sprawdzania każdej pary."
+    },
+    {
+      "title": "Scalanie posortowanych danych",
+      "body": "Sam krok scalania łączy dane, które już są posortowane. Polecenie `sort -m` scala posortowane pliki, a narzędzie do logów może w jednym przebiegu scalić posortowane logi z kilku serwerów według czasu."
+    }
+  ],
+  "whenNot": "Merge sort potrzebuje dodatkowej pamięci na scalane kawałki, mniej więcej tyle, ile zajmuje sama lista, więc program, który musi sortować w miejscu przy małej pamięci, woli heapsort albo quicksort. Dla krótkiej listy sortowanie przez wstawianie ma mniejszy narzut i często jest szybsze, dlatego prawdziwe biblioteki przełączają się na nie przy małych kawałkach. A jeśli potrzebujesz tylko kilku najmniejszych elementów, kopiec albo metoda selekcji wykonuje mniej pracy niż posortowanie wszystkiego.",
+  "outcomes": {
+    "count-disagreeing-pairs": "Powiedzieć, w których parach dwa rankingi się różnią i ile jest par do sprawdzenia",
+    "read-the-recursion-tree": "Odczytać drzewo rekurencji merge sorta i policzyć jego poziomy",
+    "trace-the-merge": "Prześledzić scalanie dwóch posortowanych połówek, komórka po komórce",
+    "count-pairs-while-merging": "Policzyć pary, w których rankingi się różnią, podczas scalania",
+    "state-the-cost": "Uzasadnić, dlaczego merge sort i to zliczanie kosztują `O(n log n)`"
+  },
+  "steps": {
+    "overview": {
+      "title": "Sortowanie przez dzielenie i scalanie",
+      "caption": "[[merge-sort]] (sortowanie przez scalanie) sortuje listę, dzieląc ją na pół, sortując każdą połowę i składając obie posortowane połowy za pomocą [[merge]] (scalania). Rysunek pokazuje gotowy przykład: dwie posortowane połowy, `2 5` i `3 4`, oraz posortowany rząd, który powstaje z ich scalenia."
+    },
+    "the-problem": {
+      "title": "Gdzie dwa rankingi się różnią?",
+      "caption": "Ania i Bartek układają ranking tych samych ośmiu filmów. Czytasz listę Ani od góry do dołu i pod każdym filmem zapisujesz miejsce, które dał mu Bartek, co daje pokazany rząd. Dwa filmy tworzą [[inversion]] (inwersję), gdy Ania stawia jeden nad drugim, a Bartek odwrotnie. W rzędzie to para, w której wcześniejsza liczba jest większa. Masz je policzyć.",
+      "keyIdea": "Różnica rankingów to para, która stoi w przeciwnej kolejności na dwóch listach."
+    },
+    "count-by-hand": {
+      "title": "Sprawdzanie każdej pary",
+      "caption": "Pierwsze dwie liczby, 5 i 2, to jedna taka para: Ania stawia ten film nad drugim, a Bartek pod nim. Sprawdzenie każdej pary oznacza porównanie każdego filmu z każdym filmem po nim. Praca rośnie z kwadratem długości listy: dziesięć razy więcej filmów to około sto razy więcej par.",
+      "keyIdea": "Sprawdzenie każdej pary kosztuje około `n²` porównań dla `n` filmów."
+    },
+    "split-in-halves": {
+      "title": "Podziel listę na pół",
+      "caption": "Merge sort to metoda [[divide-and-conquer]] (dziel i zwyciężaj): podziel problem na mniejsze kopie jego samego, rozwiąż je i połącz odpowiedzi. Tu rząd dzieli się na lewą i prawą połowę. Para, w której rankingi się różnią, leży albo w lewej połowie, albo w prawej, albo ma po jednym filmie w każdej, i każdy rodzaj możesz policzyć osobno.",
+      "keyIdea": "Dziel i zwyciężaj dzieli problem, rozwiązuje kawałki i łączy odpowiedzi."
+    },
+    "keep-splitting": {
+      "title": "Dziel dalej, aż zostanie jeden film",
+      "caption": "Każdą połowę rozwiązujesz tak samo, dzieląc ją jeszcze raz. Lewa połowa stoi teraz jako dwie pary, `5 2` i `7 1`, a prawa dzieli się tak samo. Pojedynczy film to przypadek bazowy: jest już posortowany i nie ma żadnych par. Osiem filmów potrzebuje trzech rund dzielenia, a każda runda nadal obejmuje wszystkie osiem filmów.",
+      "keyIdea": "Dzielenie `n` filmów na pół zajmuje około `log n` rund, a każda runda dotyka wszystkich `n` filmów."
+    },
+    "sort-the-halves": {
+      "title": "Scalaj małe kawałki w drodze do góry",
+      "caption": "W drodze powrotnej każdą parę posortowanych kawałków scalasz w jeden posortowany kawałek. Pary `5 2` i `7 1` stają się posortowaną lewą połową `1 2 5 7`, a prawa połowa w ten sam sposób staje się `3 4 6 8`. Przy scalaniu par zliczono też pary z różnicą w każdej połowie: 4 w lewej i 4 w prawej."
+    },
+    "start-the-merge": {
+      "title": "Scalanie: kopiuj mniejszą komórkę z przodu",
+      "caption": "Scalanie patrzy na pierwszą komórkę każdej posortowanej połowy i kopiuje do wyniku mniejszą. Z przodu stoją 1 i 3, więc najpierw idzie 1, a potem 2, bo 2 jest mniejsze od 3. Obie komórki pochodziły z lewej połowy, więc żaden film z prawej połowy nie został jeszcze wyprzedzony."
+    },
+    "the-right-film-wins": {
+      "title": "Komórka z prawej wyskakuje do przodu",
+      "caption": "Z przodu stoją teraz 5 i 3, więc kopiowana jest komórka 3 z prawej połowy. Na liście Ani filmy 5 i 7 stały przed tym filmem, a Bartek ceni go wyżej niż oba. Komórka przeskakuje dwie komórki, które nadal czekają w lewej połowie, a każda z nich to jedna para z różnicą, z jednym filmem w każdej połowie.",
+      "keyIdea": "Gdy kopiowana jest komórka z prawej, dodaje po jednej różnicy za każdą komórkę, która nadal czeka w lewej połowie."
+    },
+    "count-the-jump": {
+      "title": "Policz przeskoki",
+      "caption": "Następna kopiowana jest komórka 4 z prawej połowy, a 5 i 7 nadal czekają po lewej. Przeskakuje obie, co dodaje 2, więc scalanie doliczyło dotąd 4 różnice między połowami. Komórka skopiowana z lewej połowy nie dodaje nic, bo każda komórka czekająca po prawej jest większa."
+    },
+    "finish-the-merge": {
+      "title": "Dokończ scalanie",
+      "caption": "Scalanie kopiuje 5 z lewej i 6 z prawej. Komórka 6 przeskakuje 7, co dodaje 1. Potem idą 7 i 8 bez nowych przeskoków. Między połowami było 5 różnic, więc cała lista ma ich 4 + 4 + 5 = 13, a wynikiem jest posortowany rząd od 1 do 8."
+    },
+    "why-n-log-n": {
+      "title": "Dlaczego koszt to n log n",
+      "caption": "Narysuj drzewo rekurencji: górne scalanie obsługuje wszystkie 8 filmów, poziom niżej są dwa scalania po 4 filmy, a jeszcze niżej cztery scalania po 2. Każdy poziom kopiuje każdy film raz, a poziomów jest około `log n`. Podwojenie listy dodaje jeden poziom, a nie całą nową kopię pracy. Scalane kawałki zajmują dodatkową pamięć rzędu rozmiaru listy.",
+      "keyIdea": "Około `log n` poziomów, każdy z pracą rzędu `n`, daje `O(n log n)`."
+    },
+    "count-preview": {
+      "title": "Dalej: policz różnice",
+      "caption": "W Practice piszesz `countDisagreements`, która przyjmuje rząd miejsc, taki jak ten, i zwraca liczbę par z różnicą. Dla tego rzędu zwraca 13. Sprawdzanie każdej pary jest za wolne dla długich rankingów, więc wbuduj zliczanie w scalanie."
+    },
+    "where-you-meet-it": {
+      "title": "Gdzie to spotkasz",
+      "caption": "Tu spotkasz merge sorta i jego scalanie poza przykładem z filmami. Uwaga pod spodem mówi, kiedy wybrać coś innego."
+    }
+  },
+  "checks": {
+    "pairs-to-compare": {
+      "prompt": "Żeby policzyć różnice ręcznie, porównujesz każdy film z każdym filmem po nim w rzędzie. Ile to par dla ośmiu filmów?",
+      "options": {
+        "twenty-eight": "28, bo pierwszy film tworzy parę z 7 późniejszymi, następny z 6 i tak dalej: 7 + 6 + 5 + 4 + 3 + 2 + 1",
+        "eight": "8, bo każdy film porównujesz raz, z filmem obok",
+        "fifty-six": "56, bo każdy z 8 filmów porównujesz z 7 pozostałymi",
+        "sixty-four": "64, bo każdy film porównujesz z każdym filmem, także z samym sobą"
+      },
+      "explanation": "Par jest 28, bo każdy film tworzy parę tylko z filmami po nim: 7 + 6 + 5 + 4 + 3 + 2 + 1. Porównywanie samych sąsiadów pominęłoby pary odległe w rzędzie. Liczenie 8 razy 7 liczy każdą parę dwa razy, raz z każdej strony, a film nigdy nie tworzy pary z samym sobą."
+    },
+    "cross-pairs-and-sorting": {
+      "prompt": "Pary z jednym filmem w lewej połowie i jednym w prawej nadal trzeba policzyć. Czy posortowanie każdej połowy najpierw zmienia liczbę takich par z różnicą?",
+      "options": {
+        "unchanged": "Nie, bo sortowanie połowy przestawia filmy tylko wewnątrz tej połowy, więc każda taka para nadal ma po jednym filmie z każdej strony",
+        "fewer": "Tak, część znika, bo posortowane połowy mają mniej par w złej kolejności",
+        "more": "Tak, część przybywa, bo przestawianie filmów zmienia, kto stoi przed kim",
+        "never-counted": "Nie, bo pary między połowami w ogóle nie są liczone"
+      },
+      "explanation": "Liczba się nie zmienia. Sortowanie połowy przestawia filmy tylko wewnątrz niej, więc film z lewej połowy nadal stoi przed każdym filmem z prawej. Dlatego możesz najpierw posortować połowy, a potem policzyć pary między nimi. Pary wewnątrz połowy się zmieniają podczas jej sortowania, dlatego liczy się je przy tym sortowaniu. Pary między połowami też są liczone, w scalaniu."
+    },
+    "rounds-of-halving": {
+      "prompt": "Zacznij od wszystkich 8 filmów i dziel każdy kawałek na pół raz za razem. Ile rund trzeba, żeby każdy kawałek był pojedynczym filmem?",
+      "options": {
+        "three-rounds": "3, bo 8 daje 4, potem 2, potem 1",
+        "eight-rounds": "8, bo każdy film potrzebuje własnej rundy",
+        "four-rounds": "4, bo 8 podzielone przez 2 to 4",
+        "two-rounds": "2, bo jeden podział daje dwie połowy, a każdą połowę dzielisz raz"
+      },
+      "explanation": "Trzeba 3 rund, bo 8 dzieli się na 4, potem na 2, potem na 1. Każda runda zmniejsza o połowę każdy kawałek, więc liczba rund rośnie z `log n`, a nie z `n`. Zatrzymanie się po jednym podziale każdej połowy zostawia kawałki po 2 filmy, które nie są jeszcze pojedynczymi filmami."
+    },
+    "right-half-sorted": {
+      "prompt": "Prawa połowa, `8 3 6 4`, dzieli się na `8 3` i `6 4`, które sortujesz i scalasz tak samo jak po lewej. Ułóż prawą połowę tak, jak wygląda po tym.",
+      "explanation": "Prawa połowa kończy jako `3 4 6 8`. Pary stają się `3 8` i `4 6`, a ich scalanie za każdym razem kopiuje mniejszą komórkę z przodu: 3, potem 4, potem 6, potem 8."
+    },
+    "next-cell-copied": {
+      "prompt": "Scalanie kopiuje mniejszą z dwóch pierwszych komórek. Wskaż komórkę, którą skopiuje jako następną.",
+      "explanation": "Skopiuje 3 z prawej połowy. Z przodu lewej połowy stoi 5, a z przodu prawej 3, i 3 jest mniejsze. Wzięcie 5 postawiłoby w wyniku większą komórkę przed mniejszą."
+    },
+    "disagreements-added-by-four": {
+      "prompt": "Scalanie kopiuje teraz 4 z prawej połowy, a 5 i 7 nadal czekają w lewej. Ile nowych par z różnicą to dodaje?",
+      "options": {
+        "two-more": "2, bo 4 przeskakuje 5 i 7, a obie stały przed tym filmem na liście Ani",
+        "one-more": "1, bo 4 jest porównywane tylko z komórką z przodu, czyli 5",
+        "none-more": "0, bo 4 jest już na swoim ostatecznym miejscu",
+        "four-more": "4, bo 4 jest też w złej kolejności z 1, 2 i 3 w wyniku"
+      },
+      "explanation": "Dodaje 2, po jednej za każdą komórkę, która nadal czeka w lewej połowie. Scalanie porównuje tylko komórki z przodu, ale komórka za nią jest jeszcze większa, więc 4 przeskakuje i 5, i 7. Trafienie na ostateczne miejsce to właśnie to, co czyni z tego przeskok. Komórki 1, 2 i 3 są mniejsze i już w wyniku, więc nie są w złej kolejności z 4."
+    },
+    "disagreements-in-the-rest": {
+      "prompt": "Dotąd scalanie doliczyło 4 różnice między połowami. Reszta scalania kopiuje 5, 6, 7 i 8. Ile jeszcze doda?",
+      "options": {
+        "one-in-the-rest": "1, bo tylko 6 przeskakuje komórkę, która nadal czeka w lewej połowie, czyli 7",
+        "none-in-the-rest": "0, bo 5 i 6 są już na swoich ostatecznych miejscach",
+        "two-in-the-rest": "2, bo zarówno 6, jak i 8 pochodzą z prawej połowy",
+        "three-in-the-rest": "3, bo 6 przeskakuje 7, a 8 przeskakuje 5 i 7"
+      },
+      "explanation": "Doda 1. Scalanie kopiuje 5 z lewej, co nic nie dodaje. Potem 6 pochodzi z prawej, gdy 7 nadal czeka po lewej, więc przeskakuje 1 komórkę. Po 7 komórka 8 pochodzi z prawej, gdy po lewej nic już nie czeka, więc dodaje 0. Komórka 8 nie przeskakuje 5, bo 5 zostało już skopiowane."
+    },
+    "total-cost": {
+      "prompt": "Każdy poziom drzewa rekurencji scala wszystkie `n` filmów raz, a poziomów jest około `log n`. Jaki jest łączny koszt merge sorta i zliczania różnic w ten sposób?",
+      "options": {
+        "n-log-n": "`O(n log n)`, bo około `log n` poziomów, każdy z pracą rzędu `n`",
+        "n-squared": "`O(n²)`, bo nadal porównujesz każdą parę filmów",
+        "n-linear": "`O(n)`, bo każdy film jest kopiowany raz",
+        "log-n": "`O(log n)`, bo lista jest dzielona na pół na każdym poziomie"
+      },
+      "explanation": "Koszt to `O(n log n)`: około `log n` poziomów, każdy z pracą rzędu `n`. Scalanie nigdy nie porównuje wszystkich par, bo liczy przeskoki jednym ruchem, a nie po jednym. Film jest kopiowany raz na poziom, a nie raz w sumie. Dzielenie na pół daje tylko liczbę poziomów, a każdy poziom nadal dotyka wszystkich filmów."
+    }
+  },
+  "terms": {
+    "merge-sort": {
+      "term": "merge sort",
+      "gloss": "sortowanie przez scalanie: algorytm sortowania, który dzieli listę na pół, tak samo sortuje każdą połowę i scala dwie posortowane połowy; działa w czasie `O(n log n)`."
+    },
+    "merge": {
+      "term": "merge",
+      "gloss": "scalanie: łączenie dwóch posortowanych list w jedną posortowaną przez wielokrotne kopiowanie mniejszej z dwóch pierwszych komórek."
+    },
+    "inversion": {
+      "term": "inversion",
+      "gloss": "inwersja: para pozycji i < j, których wartości są w złej kolejności, czyli wcześniejsza wartość jest większa od późniejszej."
+    },
+    "divide-and-conquer": {
+      "term": "divide and conquer",
+      "gloss": "dziel i zwyciężaj: metoda, która dzieli problem na mniejsze kopie jego samego, rozwiązuje każdą i łączy odpowiedzi."
+    }
+  },
+  "exercise": {
+    "title": "Policz różnice w rankingach",
+    "task": "Ania i Bartek układają ranking tych samych filmów. Napisz `countDisagreements`, która przyjmuje `ranking`, czyli miejsce, które Bartek dał każdemu filmowi w kolejności Ani, i zwraca, ile jest par pozycji `i < j`, dla których `ranking[i] > ranking[j]`. Równe miejsca nie liczą się jako różnica. Pusta lista albo lista z jednym filmem daje 0. Pętla po wszystkich parach jest za wolna dla długich list, więc użyj scalania, żeby zmieścić się w `O(n log n)`.",
+    "hints": [
+      "Liczenie każdej pary zajmuje około `n²` kroków. Pomyśl o merge sorcie: on już patrzy osobno na dwie połowy listy, więc co mógłby policzyć o parach rozdzielonych między połowy?",
+      "Pary wewnątrz połowy liczą wywołania rekurencyjne. Dla par między połowami posortowanie połówek nie zmienia ich liczby, więc policz je podczas scalania dwóch posortowanych połówek.",
+      "Podczas scalania, gdy kopiujesz komórkę z prawej połowy, zapytaj, ile komórek nadal czeka w lewej, i dodaj tę liczbę. Gdy dwie komórki z przodu są równe, skopiuj lewą, żeby równe miejsca się nie liczyły."
+    ]
+  }
+}

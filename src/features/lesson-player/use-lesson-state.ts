@@ -1,5 +1,5 @@
 import type { LessonContent } from '@/content';
-import { lessonKey } from '@/domain';
+import { lessonKey, stepStartScene } from '@/domain';
 import type { Course, LessonKey, Locale, Scene, Step } from '@/domain';
 import type { StepCheckBinding, UseStepCheck } from './step-check';
 import { useBoundCheck } from './use-bound-check';
@@ -27,10 +27,16 @@ export function useLessonState(
 ): LessonState {
   const { lesson } = content;
   const key = lessonKey(content.module, lesson.slug);
-  const binding = useBoundCheck(useStepCheck, content, locale, step);
+  const scenes = useLessonScenes(lesson, key);
+  const binding = useBoundCheck(
+    useStepCheck,
+    content,
+    locale,
+    step,
+    stepStartScene(lesson, scenes, step),
+  );
   const current = lesson.steps[step];
   const gated = current?.check !== undefined && !binding.settled;
-  const scenes = useLessonScenes(lesson, key);
   const frames = useStepFrames(lesson, scenes, step, gated);
   const bounds = useLessonBounds(lesson, scenes);
   const navigation = useStepNavigation({

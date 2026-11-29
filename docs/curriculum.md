@@ -31,7 +31,7 @@ Stories (one product situation per Lesson, values named after it):
 
 Later Modules get their Stories when they move to `building`; each must be one real product situation, not an abstract array.
 
-## Module 3 — Sorting `planned`
+## Module 3 — Sorting `built`
 
 1. Elementary sorts: bubble, selection, insertion; stability.
 2. Merge sort: divide, conquer, merge; O(n log n) proof by recursion tree.

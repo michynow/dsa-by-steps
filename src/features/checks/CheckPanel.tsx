@@ -2,13 +2,13 @@ import { useId, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import type { CheckMessages } from '@/content';
 import { canReveal, missesBeforeReveal } from '@/domain';
+import type { Scene } from '@/domain';
 import { Button } from '@/ui';
 import { useMessages } from '../locale';
 import { checkText } from './check-text';
 import type { CheckText } from './check-text';
 import { formatTemplate } from './format-template';
-import { OrderCheckCard } from './OrderCheckCard';
-import { ChoiceOptions } from './ChoiceOptions';
+import { CheckAnswerInput } from './CheckAnswerInput';
 import type { CheckSession } from './use-check-session';
 import styles from './checks.module.css';
 import { CodeText } from '@/features/terms';
@@ -30,6 +30,12 @@ function panelClass(session: CheckSession): string {
   return session.settled ? `${styles.panel} ${styles.done}` : styles.panel;
 }
 
+function hintOf(session: CheckSession, text: CheckText): string | null {
+  if (session.settled) return null;
+  if (session.check.kind === 'predict') return text.predictHint;
+  return session.check.kind === 'order' ? text.orderHint : null;
+}
+
 function missesOf(session: CheckSession, text: CheckText): string | null {
   if (session.state.status !== 'open' || session.state.misses === 0) return null;
   return formatTemplate(text.misses, {
@@ -41,16 +47,13 @@ function missesOf(session: CheckSession, text: CheckText): string | null {
 export function CheckPanel(props: {
   readonly session: CheckSession;
   readonly messages: CheckMessages;
+  readonly scene: Scene;
 }): ReactElement {
-  const { session, messages } = props;
+  const { session, messages, scene } = props;
   const text = useMessages(checkText);
   const promptId = useId();
   const [emptyFor, setEmptyFor] = useState<string | null>(null);
   const actedOn = useRef<string | null>(null);
-
-  if (session.check.kind === 'order') {
-    return <OrderCheckCard messages={messages} />;
-  }
 
   const misses = missesOf(session, text);
   const empty = emptyFor === session.check.id && session.pending === null;
@@ -77,14 +80,15 @@ export function CheckPanel(props: {
         <CodeText text={messages.prompt} />
       </h3>
       {misses === null ? null : <p className={styles.misses}>{misses}</p>}
-      <ChoiceOptions
+      <CheckAnswerInput
         session={session}
         messages={messages}
+        scene={scene}
         labelledBy={promptId}
-        correctMark={text.correctOption}
+        text={text}
         onSubmit={submit}
       />
-      {session.check.kind === 'predict' && !session.settled ? <p>{text.predictHint}</p> : null}
+      {hintOf(session, text) === null ? null : <p>{hintOf(session, text)}</p>}
       <div className={styles.controls}>
         {session.settled ? null : <Button onClick={submit}>{text.submit}</Button>}
         {canReveal(session.state) ? <Button onClick={showMe}>{text.reveal}</Button> : null}

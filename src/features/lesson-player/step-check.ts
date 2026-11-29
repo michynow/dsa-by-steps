@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { Check, LessonKey } from '@/domain';
+import type { Check, LessonKey, Scene } from '@/domain';
 import type { CheckMessages } from '@/content';
 import type { SceneSelection } from '@/renderer';
 
@@ -13,6 +13,7 @@ export type UseStepCheck = (
   lesson: LessonKey,
   check: Check,
   messages: CheckMessages,
+  scene: Scene,
 ) => StepCheckBinding;
 
 export const uncheckedStep: StepCheckBinding = {
