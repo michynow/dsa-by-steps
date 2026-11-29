@@ -131,6 +131,7 @@ function elementIdsOf(structure: Structure): readonly string[] {
     case 'array':
       return structure.cells.map((cell) => cell.id);
     case 'linked-list':
+    case 'tree':
       return structure.nodes.map((node) => node.id);
     case 'stack':
     case 'queue':
@@ -145,7 +146,7 @@ function eventElementIds(event: StepEvent): readonly string[] {
   if (event.type === 'insert-cell' || event.type === 'push' || event.type === 'enqueue') {
     return [event.cell.id];
   }
-  if (event.type === 'add-node') return [event.node.id];
+  if (event.type === 'add-node' || event.type === 'add-tree-node') return [event.node.id];
   if (event.type === 'put-entry') return [event.entry.id];
   return [];
 }

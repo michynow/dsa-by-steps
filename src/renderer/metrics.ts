@@ -12,6 +12,8 @@ export const LIST_FOOT = 40;
 export const ROUTE_DEPTH = 28;
 export const ROUTE_INSET = 8;
 export const STUB_LENGTH = 8;
+export const TREE_LEVEL_GAP = 32;
+export const TREE_SLOT_GAP = 16;
 export const TOP_LABEL_WIDTH = 56;
 export const BUCKET_INDEX_WIDTH = 32;
 

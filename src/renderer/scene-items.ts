@@ -138,6 +138,7 @@ function sequenceTexts(structure: Structure, layout: StructureLayout, labels: Sc
       );
     case 'queue':
     case 'hash-map':
+    case 'tree':
       return [];
   }
 }

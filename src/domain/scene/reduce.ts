@@ -12,13 +12,14 @@ import {
 import { applyInsertCell, applyRemoveCell, applySwap } from './array-events';
 import { applyAddNode, applyLink, applyRemoveNode, applySetHead } from './list-events';
 import { applyPutEntry, applyRemoveEntry } from './map-events';
+import { applyAddTreeNode, applyRemoveTreeNode, applySetChild, applySetRoot } from './tree-events';
 import { isQueue, isStack } from './scene-access';
 import type { EventOf, Reduction } from './scene-access';
 import { appendItem, takeItem } from './sequence-events';
 import { applyCreate, applyRemove, applySetValue } from './structure-events';
 import type { Scene, SceneError, StepEvent, StepEventType } from './types';
 
-type EventGroup = 'structure' | 'array' | 'list' | 'sequence' | 'map' | 'annotation';
+type EventGroup = 'structure' | 'array' | 'list' | 'sequence' | 'map' | 'tree' | 'annotation';
 
 const groupOf: Readonly<Record<StepEventType, EventGroup>> = {
   create: 'structure',
@@ -37,6 +38,10 @@ const groupOf: Readonly<Record<StepEventType, EventGroup>> = {
   dequeue: 'sequence',
   'put-entry': 'map',
   'remove-entry': 'map',
+  'add-tree-node': 'tree',
+  'remove-tree-node': 'tree',
+  'set-child': 'tree',
+  'set-root': 'tree',
   point: 'annotation',
   'move-pointer': 'annotation',
   'drop-pointer': 'annotation',
@@ -49,6 +54,7 @@ type ArrayEvent = EventOf<'swap' | 'insert-cell' | 'remove-cell'>;
 type ListEvent = EventOf<'add-node' | 'remove-node' | 'link' | 'set-head'>;
 type SequenceEvent = EventOf<'push' | 'pop' | 'enqueue' | 'dequeue'>;
 type MapEvent = EventOf<'put-entry' | 'remove-entry'>;
+type TreeEvent = EventOf<'add-tree-node' | 'remove-tree-node' | 'set-child' | 'set-root'>;
 type AnnotationEvent = EventOf<
   'point' | 'move-pointer' | 'drop-pointer' | 'highlight' | 'clear-highlights'
 >;
@@ -122,6 +128,21 @@ function applyMapEvent(scene: Scene, event: MapEvent): Reduction {
   }
 }
 
+function applyTreeEvent(scene: Scene, event: TreeEvent): Reduction {
+  switch (event.type) {
+    case 'add-tree-node':
+      return applyAddTreeNode(scene, event);
+    case 'remove-tree-node':
+      return applyRemoveTreeNode(scene, event);
+    case 'set-child':
+      return applySetChild(scene, event);
+    case 'set-root':
+      return applySetRoot(scene, event);
+    default:
+      return assertNever(event);
+  }
+}
+
 function applyAnnotationEvent(scene: Scene, event: AnnotationEvent): Reduction {
   switch (event.type) {
     case 'point':
@@ -154,6 +175,9 @@ function isSequenceEvent(event: StepEvent): event is SequenceEvent {
 function isMapEvent(event: StepEvent): event is MapEvent {
   return inGroup(event, 'map');
 }
+function isTreeEvent(event: StepEvent): event is TreeEvent {
+  return inGroup(event, 'tree');
+}
 function isAnnotationEvent(event: StepEvent): event is AnnotationEvent {
   return inGroup(event, 'annotation');
 }
@@ -164,6 +188,7 @@ export function applyStepEvent(scene: Scene, event: StepEvent): Reduction {
   if (isListEvent(event)) return applyListEvent(scene, event);
   if (isSequenceEvent(event)) return applySequenceEvent(scene, event);
   if (isMapEvent(event)) return applyMapEvent(scene, event);
+  if (isTreeEvent(event)) return applyTreeEvent(scene, event);
   if (isAnnotationEvent(event)) return applyAnnotationEvent(scene, event);
   return assertNever(event);
 }

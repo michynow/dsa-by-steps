@@ -17,6 +17,7 @@ export type {
   Structure,
   StructureId,
   StructureKind,
+  TreeNode,
 } from './types';
 export { applyStepEvent, applyStepEvents, framesOf, scenesOf, stepStartScene } from './reduce';
 export { elementIdsOf } from './scene-access';

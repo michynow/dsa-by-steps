@@ -25,6 +25,7 @@ function structureKind(structure: Structure): string {
     case 'stack':
     case 'queue':
     case 'hash-map':
+    case 'tree':
       return structure.kind;
     default:
       return assertNever(structure);
@@ -97,6 +98,7 @@ type SequenceEvent = EventOf<
 >;
 type LinkEvent = EventOf<'add-node' | 'remove-node' | 'link' | 'set-head'>;
 type EntryEvent = EventOf<'put-entry' | 'remove-entry'>;
+type TreeEvent = EventOf<'add-tree-node' | 'remove-tree-node' | 'set-child' | 'set-root'>;
 type AnnotationEvent = EventOf<
   'point' | 'move-pointer' | 'drop-pointer' | 'highlight' | 'clear-highlights'
 >;
@@ -293,7 +295,7 @@ describe('exhaustive switches over discriminated unions', () => {
 
     const clear: StepEvent = { type: 'clear-highlights' };
     expectTypeOf<
-      StructureEvent | SequenceEvent | LinkEvent | EntryEvent | AnnotationEvent
+      StructureEvent | SequenceEvent | LinkEvent | EntryEvent | TreeEvent | AnnotationEvent
     >().toEqualTypeOf<StepEvent>();
     expect(annotationEventType(clear)).toBe('clear-highlights');
     expect(structureEventType({ type: 'remove', structureId: 's' })).toBe('remove');
