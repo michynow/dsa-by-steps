@@ -1,0 +1,206 @@
+{
+  "title": "Drzewa binarne",
+  "story": {
+    "title": "Drabinka turnieju pucharowego",
+    "summary": "Osiem drużyn gra w turnieju pucharowym, a organizator trzyma siedem meczów w drzewie: finał na górze, mecze pierwszej rundy na dole. Tę samą drabinkę trzeba wypisać w kilku kolejnościach: od finału, w kolejności rozgrywania meczów i runda po rundzie."
+  },
+  "uses": [
+    {
+      "title": "Drzewa wyrażeń",
+      "body": "Kompilator albo kalkulator zamienia `(2 + 3) * 4` na drzewo z operatorami w węzłach wewnętrznych i liczbami w liściach. Przejście post-order oblicza je, bo oba argumenty są policzone, zanim zadziała operator, który ich używa."
+    },
+    {
+      "title": "Systemy plików i strony WWW",
+      "body": "Foldery zawierają pliki i inne foldery, a DOM strony WWW zawiera elementy w elementach. To drzewa, w których węzeł może mieć więcej niż dwoje dzieci, a te same przejścia działają: przejście w głąb wypisuje folder razem z całą jego zawartością, a przejście poziomami najpierw znajduje najpłytszy wynik."
+    },
+    {
+      "title": "Drzewa wyszukiwania i kopce",
+      "body": "Drzewa wyszukiwania binarnego, czyli następna lekcja, trzymają wartości uporządkowane, więc przejście in-order wypisuje je posortowane. Kopce, których używają kolejki priorytetowe, też są drzewami binarnymi."
+    },
+    {
+      "title": "Drabinki i drzewa decyzyjne",
+      "body": "Przy liczbie drużyn będącej potęgą dwójki drabinka pucharowa jest drzewem binarnym. Drzewo decyzyjne, używane w uczeniu maszynowym, zadaje w każdym węźle wewnętrznym pytanie tak lub nie, a odpowiedź podaje w liściu."
+    }
+  ],
+  "whenNot": "Drzewo binarne słabo pasuje, gdy potrzebujesz wartości według pozycji lub klucza: tablica daje element pod indeksem w `O(1)`, hash map daje wartość według klucza średnio w `O(1)`, a znalezienie wartości w nieuporządkowanym drzewie binarnym oznacza przejście wszystkich `n` węzłów. Drzewo, które urosło w łańcuch, ma wysokość `n`, a rekurencyjne przejście wchodzi wtedy na `n` wywołań w głąb, co przy dziesiątkach tysięcy węzłów może przepełnić stos wywołań; użyj wtedy pętli z własnym stosem albo kolejką. Gdy węzeł może mieć wiele dzieci, jak folder, lepiej pasuje drzewo ogólne niż binarne.",
+  "outcomes": {
+    "name-the-parts": "Nazwiesz korzeń, liście, rodziców, dzieci i poddrzewa drzewa binarnego",
+    "measure-depth-and-height": "Zmierzysz głębokość węzła i wysokość drzewa",
+    "trace-the-depth-first-walks": "Prześledzisz przejścia pre-order, in-order i post-order i wypiszesz węzły w kolejności odwiedzania",
+    "trace-level-order": "Prześledzisz przejście level-order z kolejką, węzeł po węźle",
+    "state-the-cost": "Podasz, ile kosztuje przejście po drzewie w czasie i w głębokości rekurencji"
+  },
+  "steps": {
+    "overview": {
+      "title": "Drzewo meczów",
+      "caption": "[[binary-tree]] (drzewo binarne) to zbiór węzłów, w którym każdy węzeł ma najwyżej dwoje dzieci, lewe i prawe. Najwyższy węzeł to [[root]] (korzeń), a węzeł bez dzieci to [[leaf]] (liść). Rysunek pokazuje gotowy przykład: drabinkę czterech drużyn, w której mecz 3, czyli finał, jest korzeniem, a mecze 1 i 2 są liśćmi."
+    },
+    "the-problem": {
+      "title": "Czytanie drabinki w odpowiedniej kolejności",
+      "caption": "Osiem drużyn gra w turnieju pucharowym, czyli jest siedem meczów, ponumerowanych w kolejności rozgrywania. Każdy mecz to węzeł: dwa mecze, które do niego prowadzą, to jego dzieci, a mecz, do którego on prowadzi, to jego rodzic. Organizator chce wypisać mecze w kilku kolejnościach, ale drzewo nie ma wbudowanego pierwszego i następnego jak tablica. Odwiedzanie każdego węzła w kolejności wyznaczonej regułą to [[traversal]] (przejście po drzewie).",
+      "keyIdea": "Drzewo nie ma naturalnej kolejności, więc przejście potrzebuje reguły, która mówi, który węzeł jest następny."
+    },
+    "parents-and-children": {
+      "title": "Rodzice i dzieci",
+      "caption": "Mecz 6 jest rodzicem meczów 4 i 5, które są jego lewym i prawym dzieckiem. Każdy węzeł poza korzeniem ma dokładnie jednego rodzica, a w drzewie binarnym żaden węzeł nie ma więcej niż dwojga dzieci. Mecze 4 i 5 to rodzeństwo, bo mają wspólnego rodzica."
+    },
+    "depth-and-height": {
+      "title": "Głębokość i wysokość",
+      "caption": "[[depth]] (głębokość) węzła to liczba linii, które przekraczasz, idąc w dół od korzenia do niego, więc korzeń ma głębokość 0. Mecz 5 leży na głębokości 2: z 7 w dół do 6, potem w dół do 5. [[height]] (wysokość) drzewa to głębokość jego najgłębszego liścia, więc ta drabinka ma wysokość 2.",
+      "keyIdea": "Głębokość liczy się w dół od korzenia, a wysokość to głębokość najgłębszego liścia."
+    },
+    "a-subtree-is-a-tree": {
+      "title": "Każde dziecko zaczyna mniejsze drzewo",
+      "caption": "Mecz 3 razem ze wszystkim pod nim, czyli meczami 1 i 2, tworzy własne mniejsze drzewo: poddrzewo. Cała drabinka to korzeń plus lewe poddrzewo i prawe poddrzewo, a każde z nich jest zbudowane tak samo. Ten samopodobny kształt sprawia, że [[recursion]] (rekurencja) pasuje do drzew: obsłuż jeden węzeł, a potem oddaj każde dziecko tej samej funkcji. Puste dziecko, `null`, to miejsce, w którym wywołania się kończą.",
+      "keyIdea": "Drzewo to korzeń plus mniejsze drzewa, więc funkcja wywołująca samą siebie na każdym dziecku może przejść całe drzewo."
+    },
+    "pre-order": {
+      "title": "Pre-order: odwiedź, potem lewo, potem prawo",
+      "caption": "[[pre-order]] (przejście wstępne) odwiedza węzeł, gdy tylko spacer do niego dojdzie, potem przechodzi jego lewe poddrzewo, a potem prawe. Wskaźnik `here` zaczyna na meczu 7 i odwiedza 7, 3, 1, 2, 6, 4, 5, a każdy odwiedzony mecz zmienia kolor na ukończony. Gdy wywołanie się kończy, spacer wraca do rodzica i idzie dalej do następnego dziecka. Użyj go, żeby wypisać drabinkę od finału w dół: każdy mecz stoi przed meczami, które do niego prowadzą."
+    },
+    "in-order": {
+      "title": "In-order: lewo, potem odwiedź, potem prawo",
+      "caption": "[[in-order]] (przejście symetryczne) najpierw przechodzi lewe poddrzewo, potem odwiedza węzeł, a potem przechodzi prawe poddrzewo. Spacer mija mecz 7 w drodze w dół i odwiedza go dopiero po skończeniu całej lewej strony, więc kolejność to 1, 3, 2, 7, 4, 6, 5. Na tym rysunku jest to kolejność, w jakiej mecze stoją od lewej do prawej. Drzewa wyszukiwania w następnej lekcji opierają się na tej kolejności."
+    },
+    "post-order": {
+      "title": "Post-order: lewo, prawo, potem odwiedź",
+      "caption": "[[post-order]] (przejście końcowe) przechodzi lewe poddrzewo, potem prawe, a węzeł odwiedza na końcu. Pierwszy jest mecz 1, bo to pierwszy węzeł bez dzieci, do którego dojdzie spacer, a korzeń jest ostatni: 1, 2, 3, 4, 5, 6, 7. To dokładnie kolejność rozgrywania meczów, bo mecz można rozegrać dopiero po obu meczach, które do niego prowadzą.",
+      "keyIdea": "Post-order odwiedza węzeł po obu jego poddrzewach."
+    },
+    "level-order-queue": {
+      "title": "Level-order: runda po rundzie",
+      "caption": "[[level-order]] (przejście poziomami) odwiedza drzewo rząd po rzędzie, jak rundy turnieju: finał, potem półfinały, potem pierwsza runda. Rekurencja tego nie zrobi, bo zanurza się w poddrzewo, zanim spojrzy na następny węzeł z tego samego rzędu. Zrobi to kolejka: weź mecz z przodu, odwiedź go i dodaj jego dzieci na koniec. Po odwiedzeniu meczów 7 i 3 w kolejce są 6, 1 i 2.",
+      "keyIdea": "Kolejka odwiedza węzły w kolejności, w jakiej je znaleziono, czyli rząd po rzędzie."
+    },
+    "finish-the-rows": {
+      "title": "Dokończ rzędy",
+      "caption": "Z przodu kolejki jest 6, więc spacer odwiedza mecz 6 i dodaje jego dzieci, 4 i 5, na koniec. Mecze 1 i 2 dodano przed 4 i 5, więc odwiedza się je wcześniej, i cała drabinka wychodzi jako 7, 3, 6, 1, 2, 4, 5. Każdy węzeł raz wchodzi do kolejki i raz z niej wychodzi."
+    },
+    "cost-of-a-walk": {
+      "title": "Ile kosztuje przejście",
+      "caption": "Każde przejście odwiedza każdy z `n` węzłów raz i wykonuje tam stałą ilość pracy, więc zajmuje czas `O(n)`. Rekurencja wchodzi w głąb na tyle wywołań, ile wynosi wysokość `h`, a kolejka trzyma w danej chwili mniej więcej jeden rząd. Ta drabinka ma tylko wysokość 2, ale łańcuch `n` węzłów ma wysokość `n - 1`, i wtedy rekurencja wchodzi na `n` wywołań w głąb.",
+      "keyIdea": "Przejście zajmuje czas `O(n)`, a rekurencja schodzi tak głęboko, jak wysokie jest drzewo."
+    },
+    "rows-preview": {
+      "title": "Dalej: rundy drabinki",
+      "caption": "W Practice piszesz `levelRows`, która przyjmuje korzeń drzewa binarnego i zwraca jego wartości rząd po rzędzie, jak trzy rzędy pokazane dla tej drabinki. Każdy rząd wypisuje swoje wartości od lewej do prawej, a puste drzewo daje brak rzędów. Odwiedzenie każdego węzła raz zajmuje `O(n)`, więc uważaj, jak twój kod zdejmuje węzły z początku swojej kolejki."
+    },
+    "where-you-meet-it": {
+      "title": "Gdzie to spotkasz",
+      "caption": "Tu spotkasz drzewa binarne i ich przejścia poza drabinką. Uwaga pod nimi mówi, kiedy wybrać coś innego."
+    }
+  },
+  "checks": {
+    "parent-of-four-and-five": {
+      "prompt": "Mecze 4 i 5 to dwoje dzieci jednego meczu. Zaznacz tego rodzica.",
+      "explanation": "Rodzicem jest mecz 6. To mecz, do którego prowadzą mecze 4 i 5, i linia od każdego z nich idzie w górę do niego. Mecz 3 jest rodzicem meczów 1 i 2, a nie 4 i 5."
+    },
+    "depth-of-match-five": {
+      "prompt": "Głębokość węzła to liczba linii, które przekraczasz, idąc w dół od korzenia do niego. Jaka jest głębokość meczu 5?",
+      "options": {
+        "two-lines": "2, bo droga w dół 7, 6, 5 przekracza dwie linie",
+        "three-matches": "3, bo droga w dół przechodzi przez trzy mecze",
+        "one-step": "1, bo mecz 5 jest dzieckiem, o jeden krok pod swoim rodzicem",
+        "match-number": "5, bo głębokość to liczba zapisana w węźle"
+      },
+      "explanation": "Głębokość wynosi 2: korzeń ma głębokość 0, mecz 6 głębokość 1, a mecz 5 głębokość 2. Policzenie trzech meczów na drodze liczy węzły, a nie linie, i daje o jeden za dużo. Jeden krok to odległość do rodzica, a nie do korzenia. Liczba w węźle to jego wartość i nic nie mówi o tym, gdzie leży."
+    },
+    "matches-in-a-subtree": {
+      "prompt": "Poddrzewo meczu 3 to mecz 3 razem ze wszystkim pod nim. Ile meczów w nim jest?",
+      "options": {
+        "three-matches": "3, bo mieści mecz 3 i dwa mecze pod nim, 1 i 2",
+        "two-children-only": "2, bo pod nim wiszą tylko jego dzieci, 1 i 2",
+        "four-with-parent": "4, bo jego rodzic, mecz 7, należy do niego",
+        "one-match": "1, bo poddrzewo to tylko mecz 3"
+      },
+      "explanation": "Poddrzewo ma 3 mecze: sam mecz 3 i oboje jego dzieci. Poddrzewo zawiera własny górny węzeł, więc 2 go pomija. Nigdy nie zawiera rodzica, bo rodzic jest nad nim, a nie pod nim. Pominięcie dzieci oznaczałoby, że w ogóle nie ma poddrzewa."
+    },
+    "third-in-pre-order": {
+      "prompt": "Pre-order odwiedza węzeł, potem całe jego lewe poddrzewo, potem całe prawe poddrzewo. Mecz 7 odwiedza pierwszy, a mecz 3 drugi. Zaznacz mecz, który odwiedza trzeci.",
+      "explanation": "Trzeci jest mecz 1. Po meczu 3 spacer wchodzi w jego lewe poddrzewo i musi je skończyć, zanim zajmie się czymkolwiek na prawo od niego, więc idzie prosto w dół do meczu 1. Mecz 2 przychodzi później, a mecz 6 dopiero po zakończeniu całej lewej strony korzenia."
+    },
+    "in-order-sequence": {
+      "prompt": "In-order przechodzi całe lewe poddrzewo węzła, potem odwiedza węzeł, a potem przechodzi całe jego prawe poddrzewo. Ułóż mecze w kolejności, w jakiej odwiedza je in-order.",
+      "explanation": "Kolejność to 1, 3, 2, 7, 4, 6, 5. Spacer schodzi lewą stroną do meczu 1, odwiedza 3 po jego lewym poddrzewie, potem 2, i dopiero wtedy odwiedza korzeń, 7. Prawa strona korzenia idzie tą samą regułą: 4, 6, 5."
+    },
+    "first-in-post-order": {
+      "prompt": "Post-order przechodzi lewe poddrzewo, potem prawe, a węzeł odwiedza na końcu. Który mecz odwiedza pierwszy?",
+      "options": {
+        "leftmost-leaf": "1, bo spacer schodzi lewą stroną do węzła bez dzieci i odwiedza go pierwszy",
+        "the-root": "7, bo spacer zaczyna od korzenia i odwiedza go, gdy tylko do niego dojdzie",
+        "left-child-of-root": "3, bo lewe dziecko korzenia jest pierwszym węzłem lewej strony",
+        "pre-order-backwards": "5, bo post-order to pre-order czytany od końca, więc zaczyna od ostatniego meczu, do którego dochodzi pre-order"
+      },
+      "explanation": "Pierwszy jest mecz 1. Węzeł odwiedza się dopiero po obu jego poddrzewach, więc spacer schodzi w dół, aż dojdzie do węzła, pod którym nic nie ma. Korzeń jest odwiedzany ostatni, a nie pierwszy, a mecz 3 musi poczekać na mecze 1 i 2. Czytanie pre-order od końca daje inną kolejność: pre-order odwiedza węzeł przed dziećmi, a post-order po nich."
+    },
+    "next-in-the-queue": {
+      "prompt": "Spacer bierze mecz z przodu kolejki, a w kolejce są teraz 6, 1 i 2, w tej kolejności. Zaznacz mecz, który odwiedzi następny.",
+      "explanation": "Następny jest mecz 6, bo stoi z przodu: dodano go do kolejki przed 1 i 2. Mecz 1 jest dzieckiem właśnie odwiedzonego meczu, ale kolejka obsługuje mecze w kolejności dodania, a nie według bliskości. To dzięki temu spacer zostaje na jednym rzędzie naraz."
+    },
+    "cost-of-a-traversal": {
+      "prompt": "Przejście odwiedza każdy mecz raz. Ile trwa przejście po drzewie binarnym o `n` węzłach?",
+      "options": {
+        "n-once-each": "`O(n)`, bo każdy z `n` węzłów jest odwiedzany raz i wykonuje stałą ilość pracy",
+        "height-only": "`O(h)`, bo spacer idzie jedną ścieżką w dół drzewa",
+        "n-log-n": "`O(n log n)`, bo do każdego węzła dochodzi się, schodząc około `log n` poziomów",
+        "n-squared": "`O(n²)`, bo każdy węzeł jest porównywany z każdym innym"
+      },
+      "explanation": "Przejście zajmuje `O(n)`: do każdego węzła wchodzi się raz, a praca w węźle nie zależy od `n`. Spacer jedną ścieżką dotarłby tylko do węzłów na tej ścieżce, a przejście musi dotrzeć do wszystkich. Do węzła nie dochodzi się od korzenia ponownie, więc nie ma dodatkowego czynnika `log n`, a węzły nie są ze sobą porównywane."
+    }
+  },
+  "terms": {
+    "binary-tree": {
+      "term": "binary tree",
+      "gloss": "drzewo binarne: drzewo, w którym każdy węzeł ma najwyżej dwoje dzieci, lewe i prawe."
+    },
+    "root": {
+      "term": "root",
+      "gloss": "korzeń: najwyższy węzeł drzewa, jedyny, który nie ma rodzica."
+    },
+    "leaf": {
+      "term": "leaf",
+      "gloss": "liść: węzeł, który nie ma dzieci."
+    },
+    "traversal": {
+      "term": "traversal",
+      "gloss": "przejście po drzewie: odwiedzenie każdego węzła struktury raz, w kolejności wyznaczonej regułą."
+    },
+    "depth": {
+      "term": "depth",
+      "gloss": "głębokość: liczba linii na drodze w dół od korzenia do węzła; korzeń ma głębokość 0."
+    },
+    "height": {
+      "term": "height",
+      "gloss": "wysokość: głębokość najgłębszego liścia drzewa, czyli najdłuższa droga w dół od korzenia."
+    },
+    "recursion": {
+      "term": "recursion",
+      "gloss": "rekurencja: rozwiązywanie problemu funkcją, która wywołuje samą siebie na mniejszym kawałku tego samego problemu."
+    },
+    "pre-order": {
+      "term": "pre-order",
+      "gloss": "przejście wstępne: przejście, które najpierw odwiedza węzeł, potem jego lewe poddrzewo, a potem prawe."
+    },
+    "in-order": {
+      "term": "in-order",
+      "gloss": "przejście symetryczne: przejście, które przechodzi lewe poddrzewo, odwiedza węzeł, a potem przechodzi prawe poddrzewo."
+    },
+    "post-order": {
+      "term": "post-order",
+      "gloss": "przejście końcowe: przejście, które przechodzi lewe poddrzewo, potem prawe, a węzeł odwiedza na końcu."
+    },
+    "level-order": {
+      "term": "level-order",
+      "gloss": "przejście poziomami: przejście, które odwiedza węzły rząd po rzędzie od korzenia w dół, używając kolejki."
+    }
+  },
+  "exercise": {
+    "title": "Wypisz rundy drabinki",
+    "task": "Organizator chce wypisać mecze runda po rundzie, zaczynając od finału. Napisz `levelRows`, która przyjmuje `root` drzewa binarnego i zwraca jego wartości poziom po poziomie, od góry w dół, a każdy poziom od lewej do prawej. Puste drzewo daje `[]`. Odwiedzenie każdego węzła raz wystarcza na `O(n)`, więc długa drabinka nie może trwać dużo dłużej.",
+    "hints": [
+      "Drzewo nie poda ci całego rzędu naraz. Zastanów się, które przejście z tej lekcji odwiedza węzły rząd po rzędzie i co musi zapamiętywać.",
+      "Pracuj rząd po rzędzie: trzymaj węzły bieżącego rzędu, zapisz ich `val` jako jeden rząd wyniku i zbierz ich dzieci `left` i `right`, które nie są `null`, jako następny rząd. Skończ, gdy rząd jest pusty.",
+      "Nie zdejmuj węzłów z początku jednej długiej tablicy przez `shift` na dużym drzewie: wszystkie pozostałe elementy się przesuwają i przejście robi się wolne. Zbuduj świeżą tablicę dla każdego rzędu albo przesuwaj indeks po tablicy."
+    ]
+  }
+}
