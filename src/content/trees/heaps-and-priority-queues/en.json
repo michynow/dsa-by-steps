@@ -1,0 +1,169 @@
+{
+  "title": "Heaps and priority queues",
+  "story": {
+    "title": "Triage in an emergency room",
+    "summary": "An emergency room gives every patient a severity number, and a nurse who is free must call the most severe patient next, however long the queue is. New patients keep arriving, so the room needs a structure that adds a patient and hands out the most urgent one, both without sorting everyone again."
+  },
+  "uses": [
+    {
+      "title": "Timers and schedulers",
+      "body": "A scheduler has to find the task that is due next, over and over. libuv, the library under Node.js, keeps its timers in a min-heap ordered by due time, and the Go runtime also keeps timers in a heap, so the next timer is always at the root."
+    },
+    {
+      "title": "Shortest paths",
+      "body": "Dijkstra's algorithm repeatedly takes the closest vertex it has not finished yet. With a binary heap as the priority queue, it runs in `O((V + E) log V)` time on a graph with `V` vertices and `E` edges."
+    },
+    {
+      "title": "The k best of a stream",
+      "body": "To keep the `k` largest values of a long stream, hold them in a min-heap of size `k` and replace the root when a better value arrives. That costs `O(n log k)` time and `O(k)` space, and it is how functions such as Python's `heapq.nlargest` work."
+    },
+    {
+      "title": "Heapsort",
+      "body": "Heapsort builds a heap in `O(n)` and then takes the most urgent item out `n` times. It sorts in `O(n log n)` time in the worst case, in place, with no extra array."
+    }
+  ],
+  "whenNot": "A heap is good at one thing: the most urgent item. Finding an arbitrary item, checking whether a patient is waiting, or reading all patients in order takes `O(n)` or a full sort, so a hash map, a balanced search tree or a sorted array suits those jobs better. A heap is also not stable: patients with equal severity can leave in any order, so if first come, first served matters, add the arrival number to the key.",
+  "outcomes": {
+    "state-the-heap-rule": "State the heap rule and what it does not promise about siblings",
+    "find-parent-and-children": "Find the parent and the children of a patient with `(i - 1) >> 1`, `2i + 1` and `2i + 2`",
+    "sift-up-after-insert": "Trace `siftUp` after an insert",
+    "sift-down-after-extract": "Trace `siftDown` after the most urgent patient is taken",
+    "build-in-linear-time": "Explain why `heapify` costs `O(n)` and not `O(n log n)`"
+  },
+  "steps": {
+    "overview": {
+      "title": "A tree stored in a row",
+      "caption": "A [[heap]] is a tree in which every patient is at least as severe as the patients directly below, so the most severe one always stands at the root. It is stored in a plain array, and the drawing shows the same seven patients as a tree and as a row. A [[priority-queue]], which always serves the most urgent item first, is usually built on a heap."
+    },
+    "the-problem": {
+      "title": "Always call the most urgent patient",
+      "caption": "Each patient has a severity number, and a higher number is more urgent. A sorted list hands out the most severe patient at once, but placing each new arrival costs `O(n)`. An unsorted list takes arrivals at once, but finding the most severe patient costs `O(n)`. A heap makes both jobs cheap."
+    },
+    "the-heap-rule": {
+      "title": "The heap rule",
+      "caption": "Every patient is at least as severe as both of their children. Here 7 is at least as severe as 3 and 5, and 9 is at least as severe as 7 and 8. That one rule is enough to put the most severe patient at the root, where you read it in `O(1)`.",
+      "keyIdea": "A heap compares each patient only with their own children, and that keeps the most severe patient on top."
+    },
+    "stored-in-an-array": {
+      "title": "Stored in an array",
+      "caption": "Read the tree level by level, left to right, and you get the row. No links are needed: for the patient at index `i`, the parent is at `(i - 1) >> 1`, and the children are at `2i + 1` and `2i + 2`. For `i = 1`, which holds 7, the parent is index 0 and the children are indexes 3 and 4.",
+      "keyIdea": "In an array heap, the parent of `i` is `(i - 1) >> 1` and its children are `2i + 1` and `2i + 2`."
+    },
+    "add-at-the-end": {
+      "title": "Add at the end",
+      "caption": "A new patient with severity 10 takes the first free place, at the end of the row, which is index 7. In the tree that is the next free slot on the bottom level, so the tree stays filled from left to right. The shape is right, but 10 now stands under 3, and the heap rule is broken on that one link."
+    },
+    "sift-up": {
+      "title": "Sift up: swap with the parent",
+      "caption": "The parent of index 7 is `(7 - 1) >> 1`, which is index 3, and it holds 3. The new patient is more severe, so the two swap places in the tree and in the row. This move is called `siftUp`: the patient climbs while its parent is less severe."
+    },
+    "reach-the-root": {
+      "title": "Climb until the rule holds",
+      "caption": "Now 10 stands at index 3, and its parent at index 1 holds 7, so they swap. Then 10 stands at index 1, and its parent, the root, holds 9, so they swap too. The root has no parent, so 10 stops there, and every link obeys the rule again.",
+      "keyIdea": "`siftUp` moves a patient up one level per swap, so an insert costs `O(log n)`."
+    },
+    "take-the-most-urgent": {
+      "title": "Take the most urgent patient",
+      "caption": "The nurse calls the patient at the root, 10, and that leaves a hole at the top. The last patient in the row, 3, moves into the hole, and the row gets one cell shorter. The shape is right again, but 3 now stands over 9 and 8, so the heap rule is broken at the root."
+    },
+    "sift-down": {
+      "title": "Sift down: swap with the larger child",
+      "caption": "The root 3 has two children, 9 and 8, and it swaps with the more severe one, 9. At index 1 the children are 7 and 5, so 3 swaps with 7. At index 3 there are no children, so 3 stops. This move is called `siftDown`, and it takes at most about `log n` swaps.",
+      "keyIdea": "`siftDown` swaps with the more severe child, so the new parent is at least as severe as both of its children."
+    },
+    "build-from-a-pile": {
+      "title": "Build a heap from a pile",
+      "caption": "Seven patients arrive at once, in any order. Inserting them one by one costs `O(log n)` each, which is `O(n log n)` in all. [[heapify]] is faster: it treats the row as a tree already and repairs it from the bottom. The four leaves are heaps of one patient each, so it starts at the last parent, index 2."
+    },
+    "sift-down-every-parent": {
+      "title": "Sift down every parent",
+      "caption": "At index 2, patient 3 swaps with its larger child, 8. At index 1, patient 5 swaps with 9. At the root, patient 2 swaps with 9 and then with 7, so it sinks two levels. Most patients stand low in the tree and sink only a level or two, so the whole build takes `O(n)`.",
+      "keyIdea": "`heapify` builds a heap in `O(n)`, because half of the patients are leaves and only the root can sink the full height."
+    },
+    "triage-preview": {
+      "title": "Next up: the k most urgent",
+      "caption": "In Practice you write `mostUrgent`, which takes `severities` and a number `k` and returns the `k` highest severities, most severe first. For this row and `k = 3` it returns `[9, 8, 7]`. Keep a heap of the `k` best patients seen so far, with the least severe of them on top, so each arrival costs at most `O(log k)` and the whole pass takes `O(n log k)`."
+    },
+    "where-you-meet-it": {
+      "title": "Where you will meet it",
+      "caption": "Here is where you meet a heap and a priority queue outside this emergency room. The note under them says when to pick something else."
+    }
+  },
+  "checks": {
+    "are-siblings-ordered": {
+      "prompt": "In the heap, 9 has two children: 7 on the left and 8 on the right. Patient 7 is less severe than patient 8. Is that allowed?",
+      "options": {
+        "siblings-free": "Yes, because the rule compares a patient only with their own children, not with their siblings",
+        "only-the-root": "Yes, because the rule is checked only at the root, so every other patient may stand anywhere",
+        "left-bigger": "No, because the left child has to be at least as severe as the right child",
+        "row-sorted": "No, because the row has to run from the most to the least severe, and `7 8` is out of order"
+      },
+      "explanation": "It is allowed. A heap compares each patient only with their own children: 9 is at least as severe as both 7 and 8, and that is all the rule asks. Which sibling stands on the left does not matter, and the rule is checked at every patient, not only at the root. Keeping the whole row sorted would be a stronger rule, and it would cost `O(n)` per insert."
+    },
+    "where-the-newcomer-goes": {
+      "prompt": "A new patient with severity 10 arrives. Where does the heap put the patient first?",
+      "options": {
+        "next-free-place": "In the first free place at the end of the row, because the tree stays filled level by level and the order is repaired afterwards",
+        "at-the-root": "At the root, because 10 is more severe than every patient waiting",
+        "sorted-place": "In its sorted place in the row, shifting the other patients along, because the heap keeps the row in order",
+        "under-the-least": "Under the least severe patient, 2, because newcomers wait behind the patient who is least urgent"
+      },
+      "explanation": "The newcomer goes into the first free place at the end of the row. That keeps the tree filled level by level and the row without gaps, so the index formulas keep working, and it costs `O(1)`. Putting 10 at the root would first need a place for 9, and a sorted place would shift many patients, which costs `O(n)`. The newcomer may stand too low, and `siftUp` repairs that next."
+    },
+    "first-swap-partner": {
+      "prompt": "The new patient 10 stands at the end of the row, at index 7, and its parent is less severe. Select the patient that 10 swaps with first.",
+      "explanation": "10 swaps with 3, the patient at index 3. The parent of index 7 is `(7 - 1) >> 1`, which is 3. It does not jump to the root, because a swap moves a patient up exactly one level, and it does not swap with the next larger value, because the heap cares only about the parent."
+    },
+    "row-after-the-climb": {
+      "prompt": "10 now stands at index 3 and is still more severe than its parent. Arrange the row as it stands when `siftUp` has finished.",
+      "explanation": "The row ends as `10 9 8 7 5 2 6 3`. First 10 swaps with 7 at index 1, which gives `9 10 8 7 ...`. Then 10 swaps with 9 at the root. So 7 moves down to index 3 and 9 moves down to index 1, and the other patients stay where they were."
+    },
+    "what-fills-the-hole": {
+      "prompt": "The nurse takes the patient at the root, which leaves a hole there. Which move fills it so that the tree keeps its shape?",
+      "options": {
+        "last-to-root": "The last patient in the row moves to the root, because the row stays without gaps and only one patient is out of place",
+        "shift-left": "Every patient shifts one place to the left in the row, because the hole has to close",
+        "second-most-severe": "Patient 9, the next most severe, is found in the row and moved to the root, because it is next in line",
+        "two-heaps": "The root stays empty and each child acts as the root of its own heap, because the tree now has two parts"
+      },
+      "explanation": "The last patient in the row moves to the root. The row loses its last cell, so no gap appears and the tree keeps its shape, and only one patient, 3, is out of place. Shifting everyone left would break every parent and child link, searching for patient 9 costs `O(n)`, and two separate heaps would have no single most urgent patient. The move costs `O(1)`, and a `siftDown` fixes the order next."
+    },
+    "child-to-swap-with": {
+      "prompt": "The root now holds 3, and its children hold 9 and 8. Select the patient that 3 swaps with.",
+      "explanation": "3 swaps with 9, the more severe child. Then 9 becomes the parent of 3 and 8, and it is at least as severe as both. Swapping with 8 would leave 9 below 8, which is less severe than 9, and the rule would still be broken."
+    },
+    "cost-of-heapify": {
+      "prompt": "`heapify` sifts down every parent once, from the last parent to the root, and one sift down can take up to `log n` swaps. What does the whole build cost for `n` patients?",
+      "options": {
+        "linear": "`O(n)`, because most patients stand near the bottom and sink only a level or two, and only the root can sink the full height",
+        "n-log-n": "`O(n log n)`, because about `n / 2` parents each take up to `log n` swaps",
+        "log-n": "`O(log n)`, because only the root really moves and the other patients stay where they are",
+        "n-squared": "`O(n²)`, because every patient may have to be compared with every other patient"
+      },
+      "explanation": "It costs `O(n)`. About half of the patients are leaves and need no work, a quarter can sink one level, an eighth two levels, and so on. The sum `n / 4 + 2n / 8 + 3n / 16 + ...` stays below `n`. The bound `O(n log n)` is true but not tight, because it charges every parent the full height, and only the root can sink that far."
+    }
+  },
+  "terms": {
+    "heap": {
+      "term": "heap",
+      "gloss": "A tree in which every item is at least as urgent as its children, so the most urgent item is at the root; usually stored in an array, where the parent of index `i` is at `(i - 1) >> 1`."
+    },
+    "priority-queue": {
+      "term": "priority queue",
+      "gloss": "A collection that adds items and always hands out the most urgent one first; a heap does both in `O(log n)` time."
+    },
+    "heapify": {
+      "term": "heapify",
+      "gloss": "Turning an unordered array into a heap by sifting down every parent from the last one to the root, in `O(n)` time."
+    }
+  },
+  "exercise": {
+    "title": "The k most urgent patients",
+    "task": "Write `mostUrgent`, which takes `severities`, an array of severity numbers, and a number `k`, and returns the `k` highest severities, most severe first. If `k` is larger than the array, return all the severities, and if `k` is 0 or the array is empty, return an empty array. `severities` must not be changed. Sorting everything works, but a heap of size `k` does it in `O(n log k)`.",
+    "hints": [
+      "You do not need the patients in order, only the `k` best ones seen so far. Which patient among those `k` is the first to be pushed out when a better one arrives?",
+      "Keep a heap of at most `k` severities with the least severe on top, so the root is the patient to beat. A new patient matters only if it is more severe than the root. Then it replaces the root, and the heap is repaired.",
+      "Write `siftUp` for adding while the heap is not yet full and `siftDown` for replacing the root, using `(i - 1) >> 1`, `2i + 1` and `2i + 2`. At the end the heap holds the `k` best, and taking the root out repeatedly gives them least severe first, so fill the result from the back."
+    ]
+  }
+}
