@@ -1,4 +1,5 @@
 import type { ModuleContent } from '../types';
+import { elementarySortsContent } from './elementary-sorts';
 import en from './en.json';
 import { mergeSortContent } from './merge-sort';
 import pl from './pl.json';
@@ -6,5 +7,5 @@ import pl from './pl.json';
 export const sorting: ModuleContent = {
   slug: 'sorting',
   titles: { en: en.title, pl: pl.title },
-  lessons: [mergeSortContent],
+  lessons: [elementarySortsContent, mergeSortContent],
 };
