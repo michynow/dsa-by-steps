@@ -38,7 +38,7 @@ Later Modules get their Stories when they move to `building`; each must be one r
 3. Quick sort: partitioning schemes; worst case and randomised pivots.
 4. Counting and radix sort: beating the comparison lower bound.
 
-## Module 4 — Trees `planned`
+## Module 4 — Trees `built`
 
 1. Binary trees: shape, depth, the four traversals.
 2. Binary search trees: search, insert, delete; degenerate shapes.
