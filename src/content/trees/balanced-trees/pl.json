@@ -1,0 +1,176 @@
+{
+  "title": "Drzewa zrównoważone",
+  "story": {
+    "title": "Regał, który zamienił się w listę",
+    "summary": "Biblioteka ustawia książki w drzewie wyszukiwania według sygnatury i to działa świetnie, dopóki darczyńcy nie zaczną przywozić pudeł z książkami już ułożonymi po kolei. Każda nowa książka ląduje na prawo od poprzedniej, drzewo zamienia się w długi łańcuch, a znalezienie książki wymaga tylu zajrzeń, ile jest książek. Potrzebujesz regału, który sam naprawia swój kształt."
+  },
+  "uses": [
+    {
+      "title": "Uporządkowane mapy i zbiory w bibliotekach standardowych",
+      "body": "`TreeMap` i `TreeSet` w Javie są zbudowane na drzewach czerwono-czarnych, podobnie jak popularne implementacje `std::map` i `std::set` w C++. Drzewo czerwono-czarne to krewny drzewa AVL, który też równoważy się rotacjami, dopuszcza luźniejsze ograniczenie wysokości i zwykle potrzebuje mniej rotacji po usunięciu."
+    },
+    {
+      "title": "Indeksy w bazach danych",
+      "body": "Bazy danych trzymają indeksy w drzewach zrównoważonych. Większość używa B-drzew, szerszych krewnych z wieloma kluczami w każdym węźle, dzięki czemu wyszukiwanie dotyka tylko kilku stron dysku."
+    },
+    {
+      "title": "Zapytania o sąsiadów i zakresy",
+      "body": "Zrównoważone drzewo wyszukiwania znajduje pierwszy klucz nie mniejszy od zadanego w `O(log n)`, a potem idzie dalej w kolejności rosnącej. Mapa haszująca nie odpowie na pytania takie jak następna wolna sygnatura czy wszystkie książki między dwiema sygnaturami."
+    },
+    {
+      "title": "Utrzymywanie porządku w jądrze systemu",
+      "body": "Jądro Linuksa udostępnia własnemu kodowi drzewo czerwono-czarne, a jego planista używał takiego drzewa do trzymania w porządku zadań czekających na procesor, żeby szybko znaleźć następne, choć zadania ciągle przybywają i znikają."
+    }
+  ],
+  "whenNot": "Zrównoważone drzewo płaci za porządek: każdy węzeł przechowuje dodatkowe dane, a wstawianie lub usuwanie może obracać drzewo w drodze powrotnej. Jeśli szukasz tylko dokładnych kluczy i nie potrzebujesz kolejności, mapa haszująca jest prostsza i działa średnio w `O(1)`. Jeśli dane wczytujesz raz i nigdy ich nie zmieniasz, posortowana tablica z wyszukiwaniem binarnym jest mniejsza i szybsza. A jeśli wciąż potrzebujesz tylko najmniejszego elementu, kopiec wykonuje mniej pracy.",
+  "outcomes": {
+    "read-balance-factors": "Odczytać wysokość i współczynnik wyważenia węzła i powiedzieć, czy mieści się w zakresie",
+    "pick-the-rotation": "Wybrać rotację dla każdego z czterech przypadków: LL, RR, LR i RL",
+    "trace-a-rotation": "Prześledzić rotację jako kilka zmian rodzica bez psucia porządku wyszukiwania",
+    "explain-log-height": "Wyjaśnić, dlaczego drzewo AVL z `n` węzłami ma wysokość `O(log n)`",
+    "check-balance-in-one-pass": "Sprawdzić zrównoważenie w `O(n)`, licząc wysokości od dołu w jednym przebiegu"
+  },
+  "steps": {
+    "overview": {
+      "title": "Drzewo wyszukiwania, które pozostaje niskie",
+      "caption": "[[avl-tree]] (drzewo AVL) to binarne drzewo wyszukiwania, które samo dba o równowagę: po każdym wstawieniu lub usunięciu naprawia miejsce, w którym jedna strona zrobiła się za wysoka. Rysunek pokazuje gotowy przykład: 20 na górze, pod nim 10 i 30, a pod 10 jest 5. Nigdzie jedna strona nie jest wyższa od drugiej o więcej niż jeden poziom."
+    },
+    "the-problem": {
+      "title": "Posortowane dary tworzą łańcuch",
+      "caption": "Darczyńca przywozi sześć książek w kolejności sygnatur, od 10 do 60, i każda ląduje na prawo od poprzedniej. Szukanie 60 oznacza teraz sześć zajrzeń, po jednym na każdą książkę na regale. [[height]] (wysokość) drzewa to liczba węzłów na najdłuższej ścieżce od góry w dół do liścia, a puste drzewo ma wysokość 0. Ten regał ma wysokość 6, a wyszukiwanie kosztuje mniej więcej tyle zajrzeń, ile wynosi wysokość.",
+      "keyIdea": "Wyszukiwanie w drzewie kosztuje mniej więcej jego wysokość, a nie rozmiar."
+    },
+    "balance-factor": {
+      "title": "Zmierz przechył",
+      "caption": "[[balance-factor]] (współczynnik wyważenia) węzła to wysokość jego lewego poddrzewa minus wysokość prawego. Przy 40 wynosi 0 - 2 = -2: prawa strona jest o dwa poziomy wyższa. Drzewo AVL dopuszcza w każdym węźle tylko -1, 0 i +1. Ten regał łamie regułę przy 40, a także przy 30, 20 i 10.",
+      "keyIdea": "W drzewie AVL każdy węzeł ma współczynnik wyważenia -1, 0 lub +1."
+    },
+    "spot-the-lean": {
+      "title": "Złap przechył zaraz po wstawieniu",
+      "caption": "To inny regał, który był zrównoważony, dopóki nie przyszła książka 60. Idąc w górę od 60, współczynniki wynoszą 0 przy 60, -1 przy 50, -1 przy 40 i -2 przy 20, więc 20 jest pierwszym węzłem poza zakresem. Jego ciężkie dziecko, 40, też przechyla się w prawo, co jest przypadkiem prawo-prawo, czyli RR. Lekarstwem jest [[rotation]] (rotacja): kilka zmian rodzica, które unoszą 40 nad 20.",
+      "keyIdea": "Napraw najniższy węzeł poza zakresem, a całe drzewo znów jest zrównoważone."
+    },
+    "rotate-left": {
+      "title": "Obrót w lewo: RR",
+      "caption": "Obrót w lewo przy 20 unosi jego prawe dziecko, 40. Najpierw 30 przechodzi na bok i zostaje prawym dzieckiem 20, co uwalnia 40, a ono przez chwilę wisi osobno po prawej z 50 i 60 pod sobą. Potem 20 zostaje lewym dzieckiem 40, a 40 zostaje korzeniem. Teraz 40 ma współczynnik 0 i każdy węzeł mieści się w zakresie.",
+      "keyIdea": "Pojedyncza rotacja zmienia tylko kilku rodziców, więc kosztuje `O(1)`."
+    },
+    "spot-the-left-lean": {
+      "title": "Odbicie lustrzane: LL",
+      "caption": "Oto regał, który przechylił się w drugą stronę: przyszła książka 10 i trafiła na sam lewy skraj. Współczynnik przy 50 wynosi +2, a jego lewe dziecko, 30, też przechyla się w lewo, co jest przypadkiem lewo-lewo, czyli LL. Naprawa jest lustrzana do poprzedniej: obrót w prawo przy 50, który unosi 30."
+    },
+    "rotate-right": {
+      "title": "Obrót w prawo: LL",
+      "caption": "Kroki są lustrzane do obrotu w lewo. Najpierw 40, prawe dziecko 30, przechodzi na bok i zostaje lewym dzieckiem 50, co uwalnia 30. Potem 50 zostaje prawym dzieckiem 30, a 30 zostaje korzeniem. Drzewo jest zrównoważone, a odczyt in-order nadal daje 10 do 60: rotacje zmieniają rodziców, nigdy kolejność.",
+      "keyIdea": "Rotacja nigdy nie zmienia kolejności in-order, więc drzewo pozostaje drzewem wyszukiwania."
+    },
+    "spot-the-zigzag": {
+      "title": "Gdy jeden obrót nie wystarcza: LR",
+      "caption": "Teraz 50 jest za ciężkie po lewej, ale jego lewe dziecko, 20, przechyla się w prawo, bo 25 trafiło pod 30. To przypadek lewo-prawo, czyli LR. Pojedynczy obrót w prawo przy 50 przeniósłby przechył tylko na drugą stronę."
+    },
+    "two-rotations": {
+      "title": "Podwójna rotacja to dwie pojedyncze",
+      "caption": "Najpierw obróć w lewo przy 20, żeby unieść 30 nad nie. To zamienia zygzak w zwykły łańcuch lewo-lewo, a 25 przechodzi do 20. Potem obróć w prawo przy 50, co ponownie unosi 30. Środkowy z trzech węzłów ląduje na górze.",
+      "keyIdea": "Lewo-prawo: obrót w lewo przy dziecku, potem w prawo przy górnym węźle."
+    },
+    "the-mirror-zigzag": {
+      "title": "I lustro: RL",
+      "caption": "W przypadku prawo-lewo, czyli RL, górny węzeł 20 jest za ciężki po prawej, ale jego prawe dziecko, 50, przechyla się w lewo. Obróć w prawo przy 50, żeby unieść 30, co daje łańcuch prawo-prawo, potem obróć w lewo przy 20. Znów środkowy węzeł, 30, ląduje na górze, a 45 przechodzi na bok, żeby zachować kolejność.",
+      "keyIdea": "Cztery przypadki: LL i RR to jedna rotacja, a LR i RL to dwie."
+    },
+    "why-log-n": {
+      "title": "Dlaczego wysokość to O(log n)",
+      "caption": "To najrzadsze drzewo AVL o wysokości 4. Każdy jego węzeł przechyla się dokładnie o jeden, więc usunięcie dowolnego liścia złamałoby regułę albo zmieniłoby wysokość. Jego siedem węzłów to jeden korzeń plus najrzadsze drzewa o wysokościach 3 i 2, więc liczba węzłów rośnie jak liczba Fibonacciego. Drzewo AVL o wysokości `h` ma więc wykładniczo wiele węzłów, a drzewo z `n` węzłami ma co najwyżej około `1.44 log n` poziomów: poniżej 30 dla miliona książek.",
+      "keyIdea": "Mało węzłów nie zrobi wysokiego drzewa AVL, więc jego wysokość to `O(log n)`."
+    },
+    "check-preview": {
+      "title": "Dalej: czy regał jest zrównoważony?",
+      "caption": "W Practice piszesz `isBalanced`, która przyjmuje drzewo i zwraca, czy każdy węzeł ma współczynnik wyważenia -1, 0 lub +1. Dla tego drzewa zwraca `false`, bo 30 ma wysokość 2 po lewej i 0 po prawej. Policz każdą wysokość raz, od dołu, i przerwij, gdy tylko jakiś węzeł wypadnie poza zakres."
+    },
+    "where-you-meet-it": {
+      "title": "Gdzie to spotkasz",
+      "caption": "Tu spotkasz zrównoważone drzewa poza tą biblioteką. Drzewa czerwono-czarne napędzają prawdziwe biblioteki, takie jak `TreeMap`, a notka pod listą mówi, kiedy wybrać coś innego."
+    }
+  },
+  "checks": {
+    "balance-factor-of-forty": {
+      "prompt": "Współczynnik wyważenia węzła to wysokość jego lewego poddrzewa minus wysokość prawego, a puste poddrzewo ma wysokość 0. Ile wynosi współczynnik wyważenia węzła 40 na tym regale?",
+      "options": {
+        "minus-two": "-2, bo lewa strona jest pusta, a prawa, czyli 50 nad 60, ma wysokość 2",
+        "plus-two": "2, bo prawa strona jest o dwa poziomy wyższa, a współczynnik mówi, o ile wyższa strona prowadzi",
+        "minus-three": "-3, bo po prawej są trzy węzły: 40, 50 i 60",
+        "minus-one": "-1, bo 40 ma tylko jedno dziecko, po prawej"
+      },
+      "explanation": "Wynosi -2: lewe poddrzewo 40 jest puste, wysokość 0, a prawe zaczyna się od 50 i ma wysokość 2, więc 0 - 2. Wyższa prawa strona daje liczbę ujemną. Trójka wlicza sam węzeł 40, a prawe poddrzewo tworzą tylko węzły pod nim. Współczynnik porównuje wysokości, a nie liczbę dzieci."
+    },
+    "new-root-after-left-rotation": {
+      "prompt": "Książka 60 wypchnęła ten regał poza zakres przy 20, który przechyla się w prawo. Obrót w lewo przy 20 unosi jeden węzeł na górę regału. Wskaż węzeł, który zostaje nowym korzeniem.",
+      "explanation": "To 40. Obrót w lewo unosi prawe dziecko, czyli cięższą stronę, na miejsce 20. Lewe dziecko 10 zostaje pod 20, a 30 jest tylko wnukiem, który przechodzi na bok, żeby zachować kolejność."
+    },
+    "in-order-of-the-shelf": {
+      "prompt": "Przejście in-order odwiedza lewe poddrzewo, potem sam węzeł, potem prawe poddrzewo. Ułóż węzły tego regału w kolejności, w jakiej odwiedza je przejście in-order.",
+      "explanation": "Przejście odwiedza 10, 20, 30, 40, 50, 60. W drzewie wyszukiwania wszystko mniejsze jest po lewej, a większe po prawej, więc przejście in-order czyta sygnatury rosnąco. Rotacja zmienia rodziców, ale zachowuje tę kolejność."
+    },
+    "new-root-after-two-rotations": {
+      "prompt": "Górny węzeł, 50, jest za ciężki po lewej, ale jego lewe dziecko, 20, przechyla się w prawo, więc jeden obrót nie wystarcza. Po dwóch obrotach jeden węzeł jest korzeniem tego drzewa. Wskaż go.",
+      "explanation": "To 30. Pierwszy obrót unosi 30 nad 20, a drugi nad 50. Węzeł 20 nie jest unoszony: staje się tylko lewym dzieckiem 30, a 50 prawym."
+    },
+    "fix-for-right-left": {
+      "prompt": "Inny regał ma kształt lustrzany: jego górny węzeł jest o dwa poziomy za ciężki po prawej, ale jego prawe dziecko przechyla się w lewo. Które rotacje to naprawią?",
+      "options": {
+        "right-then-left": "Obrót w prawo przy prawym dziecku, potem w lewo przy górnym węźle, bo pierwszy prostuje zygzak",
+        "left-only": "Tylko obrót w lewo przy górnym węźle, bo góra jest ciężka po prawej",
+        "left-then-right": "Obrót w lewo przy górnym węźle, potem w prawo przy jego nowym dziecku, bo najpierw naprawia się górę",
+        "right-only": "Obrót w prawo przy górnym węźle, bo prawe dziecko przechyla się w lewo"
+      },
+      "explanation": "Obróć w prawo przy prawym dziecku, potem w lewo przy górnym węźle. Sam obrót w lewo przy górze przeniósłby zygzak tylko na drugą stronę, więc drzewo nadal byłoby poza zakresem. Zaczynanie od góry daje złą kolejność, bo najpierw trzeba wyprostować przechył dziecka. Obrót w prawo przy górnym węźle unosi jego lewe dziecko, co jeszcze bardziej obciąża ciężką stronę."
+    },
+    "sparsest-tree-of-height-four": {
+      "prompt": "Niech `n(h)` będzie najmniejszą liczbą węzłów drzewa AVL o wysokości `h`, przy `n(1) = 1` i `n(2) = 2`. Najrzadsze drzewo o wysokości `h` to korzeń plus najrzadsze drzewo o wysokości `h - 1` i jedno o wysokości `h - 2`. Ile wynosi `n(4)`?",
+      "options": {
+        "seven-nodes": "7, bo n(3) = 4, a 4 + 2 + 1 = 7",
+        "six-nodes": "6, bo n(3) + n(2) = 4 + 2",
+        "fifteen-nodes": "15, bo drzewo o wysokości 4 jest pełne",
+        "eight-nodes": "8, bo każdy poziom podwaja liczbę z poprzedniego"
+      },
+      "explanation": "Wynosi 7. Najpierw `n(3) = n(2) + n(1) + 1 = 4`, a potem `n(4) = n(3) + n(2) + 1 = 4 + 2 + 1`. Korzeń trzeba policzyć, to właśnie +1, więc 6 jest o jeden za mało. Pełne drzewo o wysokości 4 ma 15 węzłów, ale najrzadsze drzewo AVL potrzebuje ich znacznie mniej, a liczba nie po prostu się podwaja."
+    },
+    "cost-of-recomputing-heights": {
+      "prompt": "Żeby sprawdzić łańcuch `n` książek pod kątem zrównoważenia, liczysz wysokość każdego węzła, schodząc od niego w dół, za każdym razem od nowa. Ile mniej więcej węzłów odwiedzają te przejścia łącznie?",
+      "options": {
+        "quadratic": "`O(n²)`, bo przejście od góry odwiedza n węzłów, następne n - 1, i tak dalej",
+        "n-log-n": "`O(n log n)`, bo drzewo jest dzielone na pół na każdym poziomie",
+        "linear": "`O(n)`, bo każdy węzeł jest odwiedzony raz",
+        "logarithmic": "`O(log n)`, bo liczy się tylko jedna ścieżka"
+      },
+      "explanation": "To `O(n²)`: przejścia odwiedzają n + (n - 1) + ... + 1 węzłów. W łańcuchu nic nie jest dzielone na pół, i na tym polega problem, więc n log n dotyczy tylko drzewa zrównoważonego. Każdy węzeł jest przechodzony raz na każdego przodka, a nie raz w ogóle. Lekarstwem jest policzyć każdą wysokość raz i przekazać ją w górę."
+    }
+  },
+  "terms": {
+    "height": {
+      "term": "height",
+      "gloss": "wysokość: liczba węzłów na najdłuższej ścieżce od węzła w dół do liścia; puste drzewo ma wysokość 0."
+    },
+    "balance-factor": {
+      "term": "balance factor",
+      "gloss": "współczynnik wyważenia: wysokość lewego poddrzewa węzła minus wysokość jego prawego poddrzewa."
+    },
+    "avl-tree": {
+      "term": "AVL tree",
+      "gloss": "drzewo AVL: binarne drzewo wyszukiwania, które utrzymuje współczynnik wyważenia każdego węzła na poziomie -1, 0 lub +1, obracając się po wstawieniach i usunięciach; nazwane od Adelsona-Velskiego i Landisa."
+    },
+    "rotation": {
+      "term": "rotation",
+      "gloss": "rotacja: zmiana kilku wskaźników rodzica, która unosi jeden węzeł nad jego rodzica, zachowując kolejność in-order; trwa `O(1)`."
+    }
+  },
+  "exercise": {
+    "title": "Czy regał jest zrównoważony?",
+    "task": "Napisz `isBalanced`, która przyjmuje `root` drzewa i zwraca `true`, gdy każdy węzeł ma współczynnik wyważenia -1, 0 lub +1, czyli gdy jego lewe i prawe poddrzewo różnią się wysokością najwyżej o 1. Puste drzewo jest zrównoważone. Wartości nie mają znaczenia. Liczenie każdej wysokości od zera jest za wolne dla dużego regału, więc zmieść się w `O(n)`, licząc każdą wysokość raz, od dołu.",
+    "hints": [
+      "Liczenie wysokości obu poddrzew w każdym węźle przechodzi wciąż te same węzły. Jakiej jednej wartości potrzebuje węzeł od każdego dziecka, żeby sam zdecydować?",
+      "Niech jedna funkcja rekurencyjna zwraca wysokość poddrzewa, żeby każdy węzeł był odwiedzony raz. Przypadkiem bazowym jest puste drzewo o wysokości 0.",
+      "Niech funkcja zgłasza też porażkę, na przykład zwracając `-1`. Po policzeniu obu wysokości zwróć porażkę, jeśli któreś dziecko zawiodło albo wysokości różnią się o więcej niż 1; w przeciwnym razie zwróć `1 + max(left, right)`."
+    ]
+  }
+}
