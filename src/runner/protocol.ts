@@ -49,6 +49,7 @@ const complexityTest = z.strictObject({
   generator: z.discriminatedUnion('kind', [
     z.strictObject({ kind: z.literal('range'), size: z.number() }),
     z.strictObject({ kind: z.literal('linked-list-range'), size: z.number() }),
+    z.strictObject({ kind: z.literal('binary-tree-range'), size: z.number() }),
     z.strictObject({ kind: z.literal('repeat-string'), unit: z.string(), size: z.number() }),
     z.strictObject({ kind: z.literal('string-range'), prefix: z.string(), size: z.number() }),
   ]),

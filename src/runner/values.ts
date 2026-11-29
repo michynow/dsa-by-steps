@@ -14,6 +14,20 @@ export class ListNode {
   }
 }
 
+export const maxTreeNodes = 100_000;
+
+export class TreeNode {
+  readonly value: unknown;
+  left: TreeNode | null;
+  right: TreeNode | null;
+
+  constructor(value: unknown, left: TreeNode | null = null, right: TreeNode | null = null) {
+    this.value = value;
+    this.left = left;
+    this.right = right;
+  }
+}
+
 interface NodeLike {
   readonly val: unknown;
   readonly next: unknown;
@@ -21,6 +35,22 @@ interface NodeLike {
 
 function isNodeLike(value: unknown): value is NodeLike {
   return typeof value === 'object' && value !== null && 'val' in value && 'next' in value;
+}
+
+interface TreeNodeLike {
+  readonly value: unknown;
+  readonly left: unknown;
+  readonly right: unknown;
+}
+
+function isTreeNodeLike(value: unknown): value is TreeNodeLike {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'value' in value &&
+    'left' in value &&
+    'right' in value
+  );
 }
 
 function isPlainObject(value: object): boolean {
@@ -62,9 +92,53 @@ export function toListNodes(items: readonly JsonValue[]): ListNode | null {
   return head;
 }
 
+const treeSides: readonly ('left' | 'right')[] = ['left', 'right'];
+
+export function toTreeNodes(items: readonly JsonValue[]): TreeNode | null {
+  const first = items[0];
+  if (first === undefined || first === null) return null;
+  const root = new TreeNode(first);
+  const parents = [root];
+  let next = 1;
+  for (const parent of parents) {
+    for (const side of treeSides) {
+      const item = items[next];
+      next += 1;
+      if (item === undefined || item === null) continue;
+      const child = new TreeNode(item);
+      parent[side] = child;
+      parents[parents.length] = child;
+    }
+  }
+  return root;
+}
+
+export function balancedTreeRange(size: number): readonly JsonValue[] {
+  const items: JsonValue[] = [];
+  const ranges: (readonly [number, number])[] = [[0, size - 1]];
+  for (const [low, high] of ranges) {
+    if (low > high) {
+      items[items.length] = null;
+      continue;
+    }
+    const middle = intrinsics.floor((low + high) / 2);
+    items[items.length] = middle;
+    ranges[ranges.length] = [low, middle - 1];
+    ranges[ranges.length] = [middle + 1, high];
+  }
+  return trimmedTrailingNulls(items);
+}
+
+function trimmedTrailingNulls(items: readonly JsonValue[]): readonly JsonValue[] {
+  let end = items.length;
+  while (end > 0 && items[end - 1] === null) end -= 1;
+  return items.slice(0, end);
+}
+
 export function toArgument(shaped: ShapedValue): unknown {
   if (shaped.shape === 'value') return intrinsics.clone(shaped.value);
-  return intrinsics.isArray(shaped.value) ? toListNodes(shaped.value) : null;
+  if (!intrinsics.isArray(shaped.value)) return null;
+  return shaped.shape === 'binary-tree' ? toTreeNodes(shaped.value) : toListNodes(shaped.value);
 }
 
 export function listToArray(head: unknown): Result<readonly JsonValue[], string> {
@@ -85,6 +159,31 @@ export function listToArray(head: unknown): Result<readonly JsonValue[], string>
   return ok(items);
 }
 
+export function treeToArray(root: unknown): Result<readonly JsonValue[], string> {
+  const seen = new intrinsics.Set<unknown>();
+  const items: JsonValue[] = [];
+  const queue: unknown[] = [root];
+  for (const node of queue) {
+    if (node === null) {
+      items[items.length] = null;
+      continue;
+    }
+    if (!isTreeNodeLike(node)) return err('Returned a value that is not a binary tree');
+    if (seen.has(node)) return err('Returned tree contains a cycle');
+    if (seen.size === maxTreeNodes) {
+      return err(`Returned tree is larger than ${String(maxTreeNodes)} nodes`);
+    }
+    if (!isJson(node.value) || node.value === null) {
+      return err('Returned tree holds a value that is not JSON or is null');
+    }
+    seen.add(node);
+    items[items.length] = node.value;
+    queue[queue.length] = node.left;
+    queue[queue.length] = node.right;
+  }
+  return ok(trimmedTrailingNulls(items));
+}
+
 export function toShaped(
   actual: unknown,
   shape: ShapedValue['shape'],
@@ -92,11 +191,14 @@ export function toShaped(
   if (shape === 'value') {
     return isJson(actual) ? ok({ shape, value: actual }) : err('Returned a value that is not JSON');
   }
-  const items = listToArray(actual);
+  const items = shape === 'binary-tree' ? treeToArray(actual) : listToArray(actual);
   return items.ok ? ok({ shape, value: items.value }) : items;
 }
 
 function normalized(shaped: ShapedValue): JsonValue {
+  if (shaped.shape === 'binary-tree') {
+    return intrinsics.isArray(shaped.value) ? trimmedTrailingNulls(shaped.value) : [];
+  }
   return shaped.shape === 'linked-list' && shaped.value === null ? [] : shaped.value;
 }
 

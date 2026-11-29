@@ -1,7 +1,7 @@
 import type { ErroredReason, Result, ShapedValue, TestCase, TestOutcome } from '@/domain';
 import { err, ok } from '@/domain';
 import { intrinsics } from './intrinsics';
-import { ListNode, shapedEqual, toArgument, toShaped } from './values';
+import { ListNode, TreeNode, shapedEqual, toArgument, toShaped } from './values';
 
 export interface ExecuteInput {
   readonly code: string;
@@ -44,8 +44,8 @@ export function erroredOutcome(testId: string, failure: Failure): TestOutcome {
 export function loadFunction(code: string, functionName: string): Result<Callable, Failure> {
   try {
     const body = `${code}\nreturn typeof ${functionName} === 'function' ? ${functionName} : undefined;`;
-    const factory = new Function('ListNode', body);
-    const loaded: unknown = intrinsics.apply(factory, undefined, [ListNode]);
+    const factory = new Function('ListNode', 'TreeNode', body);
+    const loaded: unknown = intrinsics.apply(factory, undefined, [ListNode, TreeNode]);
     return typeof loaded === 'function'
       ? ok((...args): unknown => intrinsics.apply(loaded, undefined, args))
       : err({ message: `Function ${functionName} is not defined` });

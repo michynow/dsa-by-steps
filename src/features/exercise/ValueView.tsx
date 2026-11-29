@@ -3,7 +3,7 @@ import type { ShapedValue } from '@/domain';
 import { SceneView } from '@/renderer';
 import type { SceneLabels } from '@/renderer';
 import styles from './exercise.module.css';
-import { listScene } from './value-scene';
+import { listScene, treeScene } from './value-scene';
 
 export function ValueView({
   value,
@@ -16,6 +16,13 @@ export function ValueView({
     return (
       <div className={styles.valueScene}>
         <SceneView scene={listScene(value.value)} labels={labels} />
+      </div>
+    );
+  }
+  if (value.shape === 'binary-tree') {
+    return (
+      <div className={styles.valueScene}>
+        <SceneView scene={treeScene(value.value)} labels={labels} />
       </div>
     );
   }
