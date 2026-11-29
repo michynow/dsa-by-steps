@@ -1,0 +1,196 @@
+{
+  "title": "Counting and radix sort",
+  "story": {
+    "title": "Sorting a whole country's exam scores",
+    "summary": "Every student in the country sat the same exam, scored from 0 to 100, and the results arrive as one long unsorted list. You want them in order, from lowest to highest. A comparison sort does about `n log n` work for `n` scores, but these scores can take only 101 different values, and that fact lets you do better."
+  },
+  "uses": [
+    {
+      "title": "Histograms and frequency tables",
+      "body": "A histogram of exam grades, ratings or ages is a counting pass: one counter per bucket, one step per value. Counting sort is that table read out in order."
+    },
+    {
+      "title": "Sorting by small codes",
+      "body": "Data keyed by a small integer code, such as an age in years, a digit, a byte or a rating from 1 to 5, can be sorted by counting in linear time. Image-processing code counts pixel values this way."
+    },
+    {
+      "title": "Radix sort on wide integers",
+      "body": "Sorting many fixed-width integers or fixed-length strings, such as IDs or dates written as `YYYYMMDD`, can use radix sort with a counting pass per digit or character. Some sorting code for parallel hardware uses it."
+    },
+    {
+      "title": "A stable pass inside bigger sorts",
+      "body": "Counting sort is the stable pass that radix sort repeats, once per digit. Any code that needs a sort keeping equal keys in their earlier order can build on it."
+    }
+  ],
+  "whenNot": "Counting sort needs a counter for every possible key, so it only pays off when the range of keys `k` is small compared with the number of items `n`. Sorting a thousand 9-digit IDs with a billion counters wastes both time and memory. Radix sort needs keys with a fixed number of digits and a pass for each of them, so for a short list or for keys such as floating-point numbers and arbitrary strings, a comparison sort such as merge sort or quicksort is simpler and often as fast. Neither sorts in place without extra memory.",
+  "outcomes": {
+    "count-each-score": "Count how often each score occurs with one counter per possible score",
+    "rebuild-the-sorted-row": "Rebuild the sorted row by reading the counters from the lowest score up",
+    "place-with-running-totals": "Use running totals of the counters to place each score and keep ties in order",
+    "sort-digit-by-digit": "Trace radix sort digit by digit, starting with the ones digit",
+    "state-when-counting-wins": "State the cost `O(n + k)` and when counting beats comparing"
+  },
+  "steps": {
+    "overview": {
+      "title": "Sort by counting instead of comparing",
+      "caption": "[[counting-sort]] sorts whole numbers without comparing them. It counts how many times each possible value occurs and then writes the values out in order. The drawing shows a finished example: the sorted scores `0 1 1 2 2` and, below them, the counts for the scores 0, 1 and 2, which are `1 2 2`."
+    },
+    "the-problem": {
+      "title": "A country's exam scores",
+      "caption": "Millions of students sat one exam, and each score is a whole number from 0 to 100. A comparison sort of `n` scores needs about `n log n` steps, and no method that only compares scores can do better than that. To keep the drawing small, this short quiz is scored from 0 to 5 and has 8 scores, but the idea is the same for the real exam. Your job is to sort them without comparing.",
+      "keyIdea": "A comparison sort cannot beat `n log n`, but a sort that uses the score as an index does not compare at all."
+    },
+    "make-the-counters": {
+      "title": "One counter for each possible score",
+      "caption": "Make one counter for each score a student could get. The quiz has 6 possible scores, so it gets 6 counters, all starting at 0. Read the scores from left to right and add 1 to the counter named by each score. The first four scores, 3, 5, 1 and 3, have been counted: the counter for 3 shows 2."
+    },
+    "tally-the-rest": {
+      "title": "Count the rest of the scores",
+      "caption": "The remaining four scores, 0, 5, 2 and 3, add to their own counters. The counters now show how many students got each score: one 0, one 1, one 2, three 3s, no 4s and two 5s. They add up to 8, the number of students, and the row of scores was read exactly once.",
+      "keyIdea": "Reading each score once and adding 1 to its counter counts every score in `O(n)`."
+    },
+    "read-the-counts-out": {
+      "title": "Read the counters out in order",
+      "caption": "Walk the counters from score 0 upward and write each score as many times as its counter says. This writes 0, 1, 2, three 3s and two 5s, and the score 4 is skipped because its counter is 0. The result is the sorted row, and not one score was compared with another."
+    },
+    "running-totals": {
+      "title": "Running totals give each score a place",
+      "caption": "Reading the counters out works for plain numbers, but a real record carries a name too, and you must move the whole record. For that, turn the counters into starting places. The place of a score is the number of scores below it: 0 for score 0, 1 for score 1, then 2, 3, and 6 for both 4 and 5, because 1 + 1 + 1 + 3 + 0 = 6 scores are lower than them. Places count from 0.",
+      "keyIdea": "The running total of the counters tells where each score's block starts in the sorted row."
+    },
+    "place-left-to-right": {
+      "title": "Place each record and move its counter on",
+      "caption": "Walk the original row from left to right. Each student goes to the place their score's counter shows, and then that counter grows by 1 so the next student with the same score lands one place later. The first four students are placed, and the counters for 3 and 5 have moved on. Equal scores keep their original order, so the sort is a [[stable-sort]]."
+    },
+    "cost-and-limit": {
+      "title": "The cost is n + k, and k must be small",
+      "caption": "Counting sort makes one pass over the `n` scores and one pass over the `k` counters, so it takes `O(n + k)` time and `O(k)` extra space beyond the output. For the exam, `k` is 101, so it beats `n log n` by a wide margin. If `k` is huge, the counters cost more than a comparison sort would, and the advantage is gone.",
+      "keyIdea": "Counting sort takes `O(n + k)`, so it beats `n log n` only when the range of keys `k` is small."
+    },
+    "sort-by-digits": {
+      "title": "Radix sort: one digit at a time",
+      "caption": "What if the scores are two-digit numbers, or IDs with nine digits? One counter per value gets too large. [[radix-sort]] sorts by one digit at a time, with a stable counting pass for each digit, so every pass needs only 10 counters. The row shows eight two-digit marks, and the passes start with the ones digit, the least significant one.",
+      "keyIdea": "Radix sort runs one stable counting pass per digit, from the least significant digit to the most significant."
+    },
+    "ones-digit-pass": {
+      "title": "Pass one: sort by the ones digit",
+      "caption": "The first pass sorts the whole row by the ones digit only. The marks with ones digit 0 come first, then 1, 2, 5 and 7. Marks with the same ones digit keep their earlier order, so 12, 52 and 42 stay in the order in which they were read."
+    },
+    "tens-digit-pass": {
+      "title": "Pass two: sort by the tens digit",
+      "caption": "The second pass sorts the whole row by the tens digit. The marks 42 and 47 share the tens digit 4, and the stable pass keeps them in their current order, which the ones pass already made right. After the last digit the row is sorted: `12 31 42 47 52 70 85 90`. With `d` digits and 10 counters per pass, the cost is `O(d × (n + 10))`.",
+      "keyIdea": "Each pass must be stable, because it keeps the order the earlier passes gave to equal digits."
+    },
+    "sort-scores-preview": {
+      "title": "Next up: sort the scores",
+      "caption": "In Practice you write `sortScores`, which takes the list of scores, each a whole number from 0 to 100, and returns them sorted from lowest to highest. This row has 8 scores, including 0 and 100. Use 101 counters and finish in `O(n + k)`, without comparing scores."
+    },
+    "where-you-meet-it": {
+      "title": "Where you will meet it",
+      "caption": "Here is where you meet counting and radix sort outside the exam example. The note under them says when to pick something else."
+    }
+  },
+  "checks": {
+    "how-many-counters": {
+      "prompt": "Counting sort keeps one counter for each possible score. The national exam is scored with whole numbers from 0 to 100, both ends included. How many counters does it need?",
+      "options": {
+        "one-oh-one": "101, because the scores 0, 1, 2 and so on up to 100 are 101 different values",
+        "one-hundred": "100, because the highest score is 100",
+        "one-per-student": "One for each student, because every student needs a counter of their own",
+        "a-single-counter": "1, because a single counter can keep the running total of all scores"
+      },
+      "explanation": "It needs 101 counters, because the scores 0 to 100 include both ends. The highest score is 100, but the lowest, 0, also needs a counter. The number of counters depends on the range of scores, not on how many students there are: millions of students still share the same 101 counters."
+    },
+    "counter-for-fifth-score": {
+      "prompt": "The scores are read from left to right. Select the counter that the fifth score adds 1 to.",
+      "explanation": "The fifth score is 0, so it adds 1 to the counter for 0. The counter you pick is named by the score itself, not by its place in the row, so the fifth score does not go to the fifth counter."
+    },
+    "times-score-four-is-written": {
+      "prompt": "Reading the counters out from score 0 upward writes each score as many times as its counter says. How many times is the score 4 written?",
+      "options": {
+        "zero-times": "0 times, because its counter is 0 and no student got that score",
+        "once": "Once, because every possible score appears at least once in the sorted row",
+        "four-times": "4 times, because the score is 4",
+        "stops-at-zero": "It cannot be read, because a counter that shows 0 ends the read-out"
+      },
+      "explanation": "The score 4 is written 0 times, because the number of times a score is written equals its counter. A counter of 0 simply writes nothing, and the read-out goes on to score 5. A score does not have to appear, and its value is the name of the counter, not how many times it is written."
+    },
+    "where-the-fives-start": {
+      "prompt": "The counters are 1, 1, 1, 3, 0 and 2 for the scores 0 to 5. The sorted row has places numbered from 0. At which place does the block of 5s start?",
+      "options": {
+        "place-six": "At place 6, because 1 + 1 + 1 + 3 + 0 = 6 students scored lower and fill places 0 to 5",
+        "place-five": "At place 5, because the score is 5",
+        "place-two": "At place 2, because the counter for 5 says that two students got it",
+        "place-eight": "At place 8, because all 8 students scored 5 or less, so the block starts after them"
+      },
+      "explanation": "The block of 5s starts at place 6, because six students scored lower and fill places 0 to 5. The score does not give the place, and neither does the counter of the score itself, which gives the length of the block (2). The block cannot start after all 8 students, because the 5s are among those 8."
+    },
+    "which-tied-student-comes-first": {
+      "prompt": "Ola and Eli both scored 3, and Ola stands before Eli in the original row. The pass walks the row from left to right, puts each student at the place their counter shows, and then adds 1 to that counter. Who gets the lower place?",
+      "options": {
+        "the-earlier-one": "Ola, because she is read first, takes the current place, and the counter has moved on when Eli is read",
+        "the-later-one": "Eli, because each new student takes the counter's place and pushes the earlier ones up",
+        "neither-survives": "Neither, because both read the same counter and land on the same place, so the later one overwrites the earlier",
+        "alphabetical": "Whoever's name comes first in the alphabet, because the pass also orders names"
+      },
+      "explanation": "Ola gets the lower place. When Ola is read, the counter shows the first free place of the block, she takes it, and the counter moves one place on. Eli is read later and takes the next place. Because the counter changes after every use, nobody is overwritten, and names play no part. This is what makes the sort stable."
+    },
+    "counting-sort-cost": {
+      "prompt": "Counting sort sorts `n` scores that can take `k` different values. What does it cost?",
+      "options": {
+        "n-plus-k": "`O(n + k)`, because each of the `n` scores is read once and each of the `k` counters is visited once",
+        "n-log-n": "`O(n log n)`, because every sorting method has to compare scores",
+        "n-times-k": "`O(n × k)`, because each score is checked against every counter",
+        "n-only": "`O(n)`, because only the scores are read and the counters are never visited"
+      },
+      "explanation": "The cost is `O(n + k)`: one pass over the scores and one over the counters. The bound `n log n` applies only to methods that compare scores, and counting sort never does. A score goes straight to its own counter, so there is no check against every counter. The counters are visited when the result is built, so `k` matters: with a huge `k` the sort gets slow."
+    },
+    "which-digit-first": {
+      "prompt": "Radix sort runs one stable counting pass over the whole row for each digit of a two-digit mark. Which digit should the first pass sort by, so that the final row is sorted?",
+      "options": {
+        "ones-digit": "The ones digit, because each later pass is stable and keeps the earlier order of marks that tie on the later digit",
+        "tens-digit": "The tens digit, because it matters most, so it is settled first and the ones digit only breaks ties",
+        "any-digit": "Either one, because the final row is the same in whichever order the digits are used",
+        "whole-score": "Neither, because every pass must compare whole marks"
+      },
+      "explanation": "The first pass sorts by the ones digit. The last pass decides the final order, so it must use the most significant digit, and the passes before it have to be stable so that ties on that digit stay in the order the earlier passes gave them. Starting with the tens digit would let the ones pass undo it. The passes use counters on one digit, not comparisons of whole marks."
+    },
+    "marks-after-the-ones-pass": {
+      "prompt": "The first pass sorts the whole row by the ones digit and keeps marks with equal ones digits in their current order. Arrange the row as it stands after that pass.",
+      "explanation": "The row becomes `90 70 31 12 52 42 85 47`. The ones digits are 0, 0, 1, 2, 2, 2, 5 and 7 in that order. Marks that share a ones digit keep the order they had: 90 before 70, and 12 before 52 before 42."
+    },
+    "tied-tens-order": {
+      "prompt": "The second pass sorts by the tens digit. The marks 42 and 47 both have the tens digit 4. Which one comes first in the result?",
+      "options": {
+        "forty-two-first": "42, because the stable pass keeps their current order, and the ones pass put 42 before 47",
+        "forty-seven-first": "47, because the larger mark goes first when the tens digits are equal",
+        "either-order": "Either one, because the tens digits are equal, so the pass may order them any way",
+        "swap-places": "42 and 47 swap places, because every pass reverses ties"
+      },
+      "explanation": "42 comes first. The pass looks only at the tens digit, and when two marks tie it keeps their current order. The ones pass had already put 42 before 47, so they stay that way. If a pass could order ties arbitrarily, it would destroy the work of the earlier passes and the final row could be wrong."
+    }
+  },
+  "terms": {
+    "counting-sort": {
+      "term": "counting sort",
+      "gloss": "A sort for whole numbers in a small range that counts how many times each value occurs and then writes the values out in order; it takes `O(n + k)` time for `n` items and `k` possible values."
+    },
+    "stable-sort": {
+      "term": "stable sort",
+      "gloss": "A sort that keeps items with equal keys in the order they had before sorting."
+    },
+    "radix-sort": {
+      "term": "radix sort",
+      "gloss": "A sort for numbers or fixed-length strings that runs a stable sort on one digit at a time, from the least significant digit to the most significant one."
+    }
+  },
+  "exercise": {
+    "title": "Sort the exam scores",
+    "task": "Write `sortScores`, which takes `scores`, a list of whole numbers from 0 to 100, and returns a new list with the same scores from lowest to highest. An empty list gives an empty list. Do not compare scores with each other: keep one counter for each possible score and finish in `O(n + k)`, where `n` is the number of scores and `k` is 101.",
+    "hints": [
+      "A score is a whole number from 0 to 100, so it can be used as a position in an array. Think of an array with one cell for each possible score, and what that cell could hold.",
+      "Make an array of 101 zeros. Read the scores once, and for each score add 1 to the cell at the position equal to that score. Afterwards the cell at position `s` says how many times `s` occurred.",
+      "Walk the cells from position 0 up to 100. For each position, add that score to the result as many times as the cell says, using a small inner loop. A cell holding 0 adds nothing."
+    ]
+  }
+}

@@ -1,0 +1,196 @@
+{
+  "title": "Sortowanie przez zliczanie i pozycyjne",
+  "story": {
+    "title": "Sortowanie wyników egzaminu z całego kraju",
+    "summary": "Każdy uczeń w kraju pisał ten sam egzamin, punktowany od 0 do 100, a wyniki przychodzą jako jedna długa, nieposortowana lista. Chcesz je mieć w kolejności, od najniższego do najwyższego. Sortowanie przez porównania wykonuje około `n log n` kroków dla `n` wyników, ale te wyniki mogą przyjmować tylko 101 różnych wartości i ta cecha pozwala zrobić to szybciej."
+  },
+  "uses": [
+    {
+      "title": "Histogramy i tabele częstości",
+      "body": "Histogram ocen z egzaminu, ocen produktów czy wieku to przebieg zliczający: jeden licznik na przedział, jeden krok na wartość. Sortowanie przez zliczanie to ta tabela odczytana po kolei."
+    },
+    {
+      "title": "Sortowanie po małych kodach",
+      "body": "Dane z kluczem w postaci małej liczby całkowitej, takiej jak wiek w latach, cyfra, bajt czy ocena od 1 do 5, można posortować przez zliczanie w czasie liniowym. Kod do przetwarzania obrazów zlicza w ten sposób wartości pikseli."
+    },
+    {
+      "title": "Sortowanie pozycyjne dużych liczb",
+      "body": "Do sortowania wielu liczb całkowitych o stałej liczbie cyfr albo napisów o stałej długości, takich jak identyfikatory czy daty zapisane jako `RRRRMMDD`, można użyć sortowania pozycyjnego z jednym przebiegiem zliczającym na cyfrę lub znak. Korzysta z niego część kodu sortującego na sprzęcie równoległym."
+    },
+    {
+      "title": "Stabilny przebieg w większych algorytmach",
+      "body": "Sortowanie przez zliczanie to stabilny przebieg, który sortowanie pozycyjne powtarza raz na cyfrę. Na tym może się oprzeć każdy kod, który potrzebuje sortowania zachowującego wcześniejszą kolejność równych kluczy."
+    }
+  ],
+  "whenNot": "Sortowanie przez zliczanie potrzebuje licznika dla każdego możliwego klucza, więc opłaca się tylko wtedy, gdy zakres kluczy `k` jest mały w porównaniu z liczbą elementów `n`. Sortowanie tysiąca dziewięciocyfrowych identyfikatorów przy miliardzie liczników marnuje i czas, i pamięć. Sortowanie pozycyjne wymaga kluczy o stałej liczbie cyfr i przebiegu dla każdej z nich, więc przy krótkiej liście albo przy kluczach takich jak liczby zmiennoprzecinkowe czy dowolne napisy prostsze, a często równie szybkie, jest sortowanie przez porównania, na przykład merge sort lub quicksort. Żadne z nich nie sortuje w miejscu bez dodatkowej pamięci.",
+  "outcomes": {
+    "count-each-score": "Policz, ile razy występuje każdy wynik, jednym licznikiem na możliwy wynik",
+    "rebuild-the-sorted-row": "Odtwórz posortowany rząd, czytając liczniki od najniższego wyniku w górę",
+    "place-with-running-totals": "Użyj sum narastających liczników, żeby umieścić każdy wynik i zachować kolejność remisów",
+    "sort-digit-by-digit": "Przejdź sortowanie pozycyjne cyfra po cyfrze, zaczynając od cyfry jedności",
+    "state-when-counting-wins": "Podaj koszt `O(n + k)` i powiedz, kiedy zliczanie wygrywa z porównywaniem"
+  },
+  "steps": {
+    "overview": {
+      "title": "Sortuj, zliczając zamiast porównywać",
+      "caption": "[[counting-sort]] (sortowanie przez zliczanie) sortuje liczby całkowite bez porównywania ich ze sobą. Liczy, ile razy występuje każda możliwa wartość, a potem wypisuje wartości po kolei. Rysunek pokazuje gotowy przykład: posortowane wyniki `0 1 1 2 2` i pod nimi liczniki dla wyników 0, 1 i 2, czyli `1 2 2`."
+    },
+    "the-problem": {
+      "title": "Wyniki egzaminu z całego kraju",
+      "caption": "Miliony uczniów pisały jeden egzamin, a każdy wynik to liczba całkowita od 0 do 100. Sortowanie `n` wyników przez porównania wymaga około `n log n` kroków i żadna metoda, która tylko porównuje wyniki, nie zrobi tego szybciej. Żeby rysunek był mały, ten krótki sprawdzian jest punktowany od 0 do 5 i ma 8 wyników, ale pomysł jest ten sam co przy prawdziwym egzaminie. Masz je posortować bez porównywania.",
+      "keyIdea": "Sortowania przez porównania nie da się przyspieszyć poniżej `n log n`, ale sortowanie, które używa wyniku jako indeksu, w ogóle nie porównuje."
+    },
+    "make-the-counters": {
+      "title": "Jeden licznik na każdy możliwy wynik",
+      "caption": "Zrób jeden licznik dla każdego wyniku, jaki może dostać uczeń. Sprawdzian ma 6 możliwych wyników, więc dostaje 6 liczników, wszystkie zaczynają od 0. Czytaj wyniki od lewej do prawej i dodawaj 1 do licznika wskazanego przez każdy wynik. Pierwsze cztery wyniki, 3, 5, 1 i 3, są już policzone: licznik dla 3 pokazuje 2."
+    },
+    "tally-the-rest": {
+      "title": "Policz resztę wyników",
+      "caption": "Pozostałe cztery wyniki, 0, 5, 2 i 3, dodają się do swoich liczników. Liczniki pokazują teraz, ilu uczniów dostało każdy wynik: jedno 0, jedno 1, jedno 2, trzy razy 3, ani jednego 4 i dwa razy 5. Razem dają 8, czyli liczbę uczniów, a rząd wyników został przeczytany dokładnie raz.",
+      "keyIdea": "Przeczytanie każdego wyniku raz i dodanie 1 do jego licznika zlicza wszystkie wyniki w czasie `O(n)`."
+    },
+    "read-the-counts-out": {
+      "title": "Odczytaj liczniki po kolei",
+      "caption": "Przejdź po licznikach od wyniku 0 w górę i wypisz każdy wynik tyle razy, ile mówi jego licznik. Wypisze to 0, 1, 2, trzy razy 3 i dwa razy 5, a wynik 4 jest pominięty, bo jego licznik to 0. Efektem jest posortowany rząd, a żaden wynik nie został porównany z innym."
+    },
+    "running-totals": {
+      "title": "Sumy narastające wyznaczają miejsca",
+      "caption": "Odczyt liczników działa dla zwykłych liczb, ale prawdziwy rekord ma jeszcze nazwisko i trzeba przenieść cały rekord. Dlatego zamień liczniki na miejsca początkowe. Miejsce wyniku to liczba wyników niższych od niego: 0 dla wyniku 0, 1 dla wyniku 1, potem 2, 3 i 6 zarówno dla 4, jak i dla 5, bo 1 + 1 + 1 + 3 + 0 = 6 wyników jest niższych. Miejsca liczymy od 0.",
+      "keyIdea": "Suma narastająca liczników mówi, gdzie w posortowanym rzędzie zaczyna się blok każdego wyniku."
+    },
+    "place-left-to-right": {
+      "title": "Umieść rekord i przesuń jego licznik",
+      "caption": "Przejdź po oryginalnym rzędzie od lewej do prawej. Każdy uczeń trafia na miejsce, które pokazuje licznik jego wyniku, a potem ten licznik rośnie o 1, żeby następny uczeń z takim samym wynikiem trafił o jedno miejsce dalej. Pierwsi czterej uczniowie są już umieszczeni, a liczniki dla 3 i 5 poszły dalej. Równe wyniki zachowują pierwotną kolejność, więc to jest [[stable-sort]] (sortowanie stabilne)."
+    },
+    "cost-and-limit": {
+      "title": "Koszt to n + k, a k musi być małe",
+      "caption": "Sortowanie przez zliczanie robi jeden przebieg po `n` wynikach i jeden po `k` licznikach, więc działa w czasie `O(n + k)` i potrzebuje `O(k)` dodatkowej pamięci poza wynikiem. Dla egzaminu `k` to 101, więc wygrywa z `n log n` z dużym zapasem. Gdy `k` jest ogromne, liczniki kosztują więcej niż sortowanie przez porównania i przewaga znika.",
+      "keyIdea": "Sortowanie przez zliczanie działa w czasie `O(n + k)`, więc pokonuje `n log n` tylko wtedy, gdy zakres kluczy `k` jest mały."
+    },
+    "sort-by-digits": {
+      "title": "Sortowanie pozycyjne: jedna cyfra naraz",
+      "caption": "A co, gdy wyniki są liczbami dwucyfrowymi albo identyfikatorami o dziewięciu cyfrach? Jeden licznik na wartość robi się za duży. [[radix-sort]] (sortowanie pozycyjne) sortuje po jednej cyfrze naraz, stabilnym przebiegiem zliczającym dla każdej cyfry, więc każdy przebieg potrzebuje tylko 10 liczników. W rzędzie jest osiem dwucyfrowych ocen, a przebiegi zaczynają od cyfry jedności, czyli najmniej znaczącej.",
+      "keyIdea": "Sortowanie pozycyjne robi jeden stabilny przebieg zliczający na cyfrę, od najmniej znaczącej do najbardziej znaczącej."
+    },
+    "ones-digit-pass": {
+      "title": "Przebieg pierwszy: po cyfrze jedności",
+      "caption": "Pierwszy przebieg sortuje cały rząd tylko po cyfrze jedności. Najpierw idą oceny z cyfrą jedności 0, potem 1, 2, 5 i 7. Oceny z taką samą cyfrą jedności zachowują wcześniejszą kolejność, więc 12, 52 i 42 zostają w tej kolejności, w jakiej były czytane."
+    },
+    "tens-digit-pass": {
+      "title": "Przebieg drugi: po cyfrze dziesiątek",
+      "caption": "Drugi przebieg sortuje cały rząd po cyfrze dziesiątek. Oceny 42 i 47 mają tę samą cyfrę dziesiątek 4, a stabilny przebieg zostawia je w obecnej kolejności, którą przebieg po jednościach już ustawił dobrze. Po ostatniej cyfrze rząd jest posortowany: `12 31 42 47 52 70 85 90`. Przy `d` cyfrach i 10 licznikach na przebieg koszt to `O(d × (n + 10))`.",
+      "keyIdea": "Każdy przebieg musi być stabilny, bo zachowuje kolejność, którą wcześniejsze przebiegi nadały równym cyfrom."
+    },
+    "sort-scores-preview": {
+      "title": "Dalej: posortuj wyniki",
+      "caption": "W Practice napiszesz `sortScores`, która przyjmuje listę wyników, każdy to liczba całkowita od 0 do 100, i zwraca je posortowane od najniższego do najwyższego. W tym rzędzie jest 8 wyników, w tym 0 i 100. Użyj 101 liczników i zmieść się w `O(n + k)`, bez porównywania wyników."
+    },
+    "where-you-meet-it": {
+      "title": "Gdzie to spotkasz",
+      "caption": "Tutaj spotkasz sortowanie przez zliczanie i pozycyjne poza przykładem z egzaminem. Uwaga pod spodem mówi, kiedy wybrać coś innego."
+    }
+  },
+  "checks": {
+    "how-many-counters": {
+      "prompt": "Sortowanie przez zliczanie trzyma jeden licznik na każdy możliwy wynik. Egzamin krajowy jest punktowany liczbami całkowitymi od 0 do 100, z obydwoma końcami. Ile liczników potrzeba?",
+      "options": {
+        "one-oh-one": "101, bo wyniki 0, 1, 2 i tak dalej aż do 100 to 101 różnych wartości",
+        "one-hundred": "100, bo najwyższy wynik to 100",
+        "one-per-student": "Jeden na każdego ucznia, bo każdy uczeń potrzebuje własnego licznika",
+        "a-single-counter": "1, bo jeden licznik może trzymać sumę bieżącą wszystkich wyników"
+      },
+      "explanation": "Potrzeba 101 liczników, bo wyniki od 0 do 100 obejmują oba końce. Najwyższy wynik to 100, ale najniższy, 0, też potrzebuje licznika. Liczba liczników zależy od zakresu wyników, a nie od liczby uczniów: miliony uczniów dzielą te same 101 liczników."
+    },
+    "counter-for-fifth-score": {
+      "prompt": "Wyniki czytasz od lewej do prawej. Zaznacz licznik, do którego piąty wynik dodaje 1.",
+      "explanation": "Piąty wynik to 0, więc dodaje 1 do licznika dla 0. Licznik wskazuje sam wynik, a nie jego miejsce w rzędzie, więc piąty wynik nie trafia do piątego licznika."
+    },
+    "times-score-four-is-written": {
+      "prompt": "Odczyt liczników od wyniku 0 w górę wypisuje każdy wynik tyle razy, ile mówi jego licznik. Ile razy zostanie wypisany wynik 4?",
+      "options": {
+        "zero-times": "0 razy, bo jego licznik to 0 i nikt nie dostał takiego wyniku",
+        "once": "Raz, bo każdy możliwy wynik występuje w posortowanym rzędzie co najmniej raz",
+        "four-times": "4 razy, bo wynik to 4",
+        "stops-at-zero": "Nie da się go odczytać, bo licznik pokazujący 0 kończy odczyt"
+      },
+      "explanation": "Wynik 4 zostanie wypisany 0 razy, bo liczba wypisań wyniku równa się jego licznikowi. Licznik 0 po prostu nic nie wypisuje, a odczyt idzie dalej do wyniku 5. Wynik nie musi się pojawić, a jego wartość to nazwa licznika, a nie liczba wypisań."
+    },
+    "where-the-fives-start": {
+      "prompt": "Liczniki dla wyników od 0 do 5 to 1, 1, 1, 3, 0 i 2. Miejsca w posortowanym rzędzie numerujemy od 0. Na którym miejscu zaczyna się blok piątek?",
+      "options": {
+        "place-six": "Na miejscu 6, bo 1 + 1 + 1 + 3 + 0 = 6 uczniów dostało mniej i zajmuje miejsca od 0 do 5",
+        "place-five": "Na miejscu 5, bo wynik to 5",
+        "place-two": "Na miejscu 2, bo licznik piątek mówi, że dostało je dwóch uczniów",
+        "place-eight": "Na miejscu 8, bo wszyscy 8 uczniów dostało 5 punktów lub mniej, więc blok zaczyna się po nich"
+      },
+      "explanation": "Blok piątek zaczyna się na miejscu 6, bo sześciu uczniów dostało mniej i zajmuje miejsca od 0 do 5. Miejsca nie wyznacza sam wynik ani licznik tego wyniku, który mówi tylko o długości bloku (2). Blok nie może zaczynać się po wszystkich 8 uczniach, bo piątki są wśród tych 8."
+    },
+    "which-tied-student-comes-first": {
+      "prompt": "Ola i Eli dostali po 3 punkty, a Ola stoi przed Elim w oryginalnym rzędzie. Przebieg idzie po rzędzie od lewej do prawej, stawia każdego ucznia na miejscu, które pokazuje jego licznik, a potem dodaje 1 do tego licznika. Kto dostaje niższe miejsce?",
+      "options": {
+        "the-earlier-one": "Ola, bo jest czytana pierwsza, zajmuje bieżące miejsce, a gdy czytany jest Eli, licznik już poszedł dalej",
+        "the-later-one": "Eli, bo każdy nowy uczeń zajmuje miejsce licznika i spycha wcześniejszych wyżej",
+        "neither-survives": "Żadne z nich, bo oboje odczytują ten sam licznik i trafiają na to samo miejsce, więc późniejszy nadpisuje wcześniejszego",
+        "alphabetical": "Ten, którego imię jest wcześniej w alfabecie, bo przebieg porządkuje też imiona"
+      },
+      "explanation": "Niższe miejsce dostaje Ola. Gdy Ola jest czytana, licznik pokazuje pierwsze wolne miejsce bloku, więc je zajmuje, a licznik przesuwa się o jedno miejsce. Eli jest czytany później i dostaje następne miejsce. Ponieważ licznik zmienia się po każdym użyciu, nikt nikogo nie nadpisuje, a imiona nie mają znaczenia. Dzięki temu sortowanie jest stabilne."
+    },
+    "counting-sort-cost": {
+      "prompt": "Sortowanie przez zliczanie sortuje `n` wyników, które mogą przyjmować `k` różnych wartości. Ile kosztuje?",
+      "options": {
+        "n-plus-k": "`O(n + k)`, bo każdy z `n` wyników czytamy raz i każdy z `k` liczników odwiedzamy raz",
+        "n-log-n": "`O(n log n)`, bo każda metoda sortowania musi porównywać wyniki",
+        "n-times-k": "`O(n × k)`, bo każdy wynik sprawdzamy z każdym licznikiem",
+        "n-only": "`O(n)`, bo czytamy tylko wyniki, a liczników nigdy nie odwiedzamy"
+      },
+      "explanation": "Koszt to `O(n + k)`: jeden przebieg po wynikach i jeden po licznikach. Dolna granica `n log n` dotyczy tylko metod, które porównują wyniki, a sortowanie przez zliczanie nigdy tego nie robi. Wynik idzie prosto do swojego licznika, więc nie ma sprawdzania z każdym licznikiem. Liczniki są odwiedzane przy budowaniu wyniku, więc `k` ma znaczenie: przy ogromnym `k` sortowanie robi się wolne."
+    },
+    "which-digit-first": {
+      "prompt": "Sortowanie pozycyjne robi dla każdej cyfry dwucyfrowej oceny jeden stabilny przebieg zliczający po całym rzędzie. Po której cyfrze powinien sortować pierwszy przebieg, żeby końcowy rząd był posortowany?",
+      "options": {
+        "ones-digit": "Po cyfrze jedności, bo każdy późniejszy przebieg jest stabilny i zachowuje wcześniejszą kolejność ocen, które remisują na późniejszej cyfrze",
+        "tens-digit": "Po cyfrze dziesiątek, bo ona liczy się najbardziej, więc ustawia się ją najpierw, a cyfra jedności tylko rozstrzyga remisy",
+        "any-digit": "Po dowolnej, bo końcowy rząd jest taki sam, w jakiejkolwiek kolejności użyjemy cyfr",
+        "whole-score": "Po żadnej, bo każdy przebieg musi porównywać całe oceny"
+      },
+      "explanation": "Pierwszy przebieg sortuje po cyfrze jedności. Ostatni przebieg decyduje o końcowej kolejności, więc musi używać najbardziej znaczącej cyfry, a wcześniejsze przebiegi muszą być stabilne, żeby remisy na tej cyfrze zostały w kolejności, którą nadały im wcześniejsze przebiegi. Zaczęcie od cyfry dziesiątek pozwoliłoby przebiegowi po jednościach to zniszczyć. Przebiegi używają liczników jednej cyfry, a nie porównań całych ocen."
+    },
+    "marks-after-the-ones-pass": {
+      "prompt": "Pierwszy przebieg sortuje cały rząd po cyfrze jedności i zachowuje obecną kolejność ocen o równych cyfrach jedności. Ułóż rząd tak, jak wygląda po tym przebiegu.",
+      "explanation": "Rząd wygląda tak: `90 70 31 12 52 42 85 47`. Cyfry jedności to kolejno 0, 0, 1, 2, 2, 2, 5 i 7. Oceny z tą samą cyfrą jedności zachowują dotychczasową kolejność: 90 przed 70 oraz 12 przed 52 przed 42."
+    },
+    "tied-tens-order": {
+      "prompt": "Drugi przebieg sortuje po cyfrze dziesiątek. Oceny 42 i 47 mają tę samą cyfrę dziesiątek 4. Która z nich będzie pierwsza w wyniku?",
+      "options": {
+        "forty-two-first": "42, bo stabilny przebieg zachowuje ich obecną kolejność, a przebieg po jednościach postawił 42 przed 47",
+        "forty-seven-first": "47, bo przy równych cyfrach dziesiątek większa ocena idzie pierwsza",
+        "either-order": "Dowolna, bo cyfry dziesiątek są równe, więc przebieg może je ułożyć jak chce",
+        "swap-places": "42 i 47 zamieniają się miejscami, bo każdy przebieg odwraca remisy"
+      },
+      "explanation": "Pierwsze jest 42. Przebieg patrzy tylko na cyfrę dziesiątek, a gdy dwie oceny remisują, zachowuje ich obecną kolejność. Przebieg po jednościach już postawił 42 przed 47, więc tak zostaje. Gdyby przebieg mógł układać remisy dowolnie, zniszczyłby pracę wcześniejszych przebiegów i końcowy rząd mógłby być błędny."
+    }
+  },
+  "terms": {
+    "counting-sort": {
+      "term": "counting sort",
+      "gloss": "sortowanie przez zliczanie: sortowanie liczb całkowitych z małego zakresu, które liczy, ile razy występuje każda wartość, a potem wypisuje wartości po kolei; działa w czasie `O(n + k)` dla `n` elementów i `k` możliwych wartości."
+    },
+    "stable-sort": {
+      "term": "stable sort",
+      "gloss": "sortowanie stabilne: sortowanie, które zachowuje elementy o równych kluczach w kolejności, jaką miały przed sortowaniem."
+    },
+    "radix-sort": {
+      "term": "radix sort",
+      "gloss": "sortowanie pozycyjne: sortowanie liczb lub napisów o stałej długości, które wykonuje stabilne sortowanie po jednej cyfrze naraz, od najmniej znaczącej do najbardziej znaczącej."
+    }
+  },
+  "exercise": {
+    "title": "Posortuj wyniki egzaminu",
+    "task": "Napisz `sortScores`, która przyjmuje `scores`, listę liczb całkowitych od 0 do 100, i zwraca nową listę z tymi samymi wynikami od najniższego do najwyższego. Pusta lista daje pustą listę. Nie porównuj wyników między sobą: trzymaj jeden licznik na każdy możliwy wynik i zmieść się w `O(n + k)`, gdzie `n` to liczba wyników, a `k` to 101.",
+    "hints": [
+      "Wynik to liczba całkowita od 0 do 100, więc można go użyć jako pozycji w tablicy. Pomyśl o tablicy z jedną komórką na każdy możliwy wynik i o tym, co taka komórka mogłaby przechowywać.",
+      "Zrób tablicę 101 zer. Przeczytaj wyniki raz i dla każdego dodaj 1 do komórki na pozycji równej temu wynikowi. Potem komórka na pozycji `s` mówi, ile razy wystąpiło `s`.",
+      "Przejdź po komórkach od pozycji 0 do 100. Dla każdej pozycji dodaj ten wynik do rezultatu tyle razy, ile mówi komórka, małą pętlą wewnętrzną. Komórka z 0 nic nie dodaje."
+    ]
+  }
+}
