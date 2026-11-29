@@ -61,8 +61,7 @@
     },
     "start-the-merge": {
       "title": "Scalanie: kopiuj mniejszą komórkę z przodu",
-      "caption": "Scalanie patrzy na pierwszą komórkę każdej posortowanej połowy i kopiuje do wyniku mniejszą. Z przodu stoją 1 i 3, więc najpierw idzie 1, a potem 2, bo 2 jest mniejsze od 3. Obie komórki pochodziły z lewej połowy, więc żaden film z prawej połowy nie został jeszcze wyprzedzony.",
-      "keyIdea": "Scalanie wielokrotnie kopiuje mniejszą z dwóch pierwszych komórek."
+      "caption": "Scalanie patrzy na pierwszą komórkę każdej posortowanej połowy i kopiuje do wyniku mniejszą. Z przodu stoją 1 i 3, więc najpierw idzie 1, a potem 2, bo 2 jest mniejsze od 3. Obie komórki pochodziły z lewej połowy, więc żaden film z prawej połowy nie został jeszcze wyprzedzony."
     },
     "the-right-film-wins": {
       "title": "Komórka z prawej wyskakuje do przodu",

@@ -61,8 +61,7 @@
     },
     "start-the-merge": {
       "title": "Merge: copy the smaller front cell",
-      "caption": "A merge looks at the front cell of each sorted half and copies the smaller one into the result. The fronts are 1 and 3, so 1 goes first, and then 2 goes, because 2 is smaller than 3. Both cells came from the left half, so no film from the right half has been passed so far.",
-      "keyIdea": "A merge repeatedly copies the smaller of the two front cells."
+      "caption": "A merge looks at the front cell of each sorted half and copies the smaller one into the result. The fronts are 1 and 3, so 1 goes first, and then 2 goes, because 2 is smaller than 3. Both cells came from the left half, so no film from the right half has been passed so far."
     },
     "the-right-film-wins": {
       "title": "A cell from the right jumps ahead",
