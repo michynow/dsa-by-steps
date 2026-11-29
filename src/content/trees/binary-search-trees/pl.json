@@ -1,5 +1,5 @@
 {
-  "title": "Binary search trees",
+  "title": "Drzewa poszukiwań binarnych",
   "story": {
     "title": "Ustawianie książek według sygnatury",
     "summary": "Biblioteka ustawia książki według sygnatury, a czytelnicy ciągle pytają o książkę, przynoszą nową albo coś zabierają. Przeglądanie całej półki przy każdej prośbie jest za wolne, więc układasz książki w drzewo, w którym każde porównanie mówi, którą połowę można pominąć."
