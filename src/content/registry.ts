@@ -2,9 +2,15 @@ import type { Course, LessonSlug, ModuleSlug } from '@/domain';
 import { foundations } from './foundations';
 import { searchingAndRecursion } from './searching-and-recursion';
 import { sorting } from './sorting';
+import { trees } from './trees';
 import type { LessonContent, ModuleContent } from './types';
 
-export const modules: readonly ModuleContent[] = [foundations, searchingAndRecursion, sorting];
+export const modules: readonly ModuleContent[] = [
+  foundations,
+  searchingAndRecursion,
+  sorting,
+  trees,
+];
 
 export function courseOf(content: readonly ModuleContent[]): Course {
   return {
