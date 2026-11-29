@@ -10,6 +10,7 @@ function literalOf(value: JsonValue): string {
 }
 
 function shapedLiteral(shaped: ShapedValue): string {
+  if (shaped.shape === 'binary-tree') return literalOf(shaped.value ?? []);
   if (shaped.shape === 'value' || !Array.isArray(shaped.value)) return literalOf(shaped.value);
   return [...shaped.value.map(literalOf), 'null'].join(' -> ');
 }

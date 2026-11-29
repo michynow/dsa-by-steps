@@ -10,6 +10,7 @@ export const intrinsics = Object.freeze({
   apply: Reflect.apply,
   stringify: JSON.stringify,
   max: Math.max,
+  floor: Math.floor,
   Map,
   Set,
 });
