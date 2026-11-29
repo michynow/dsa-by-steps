@@ -5,6 +5,7 @@ import { binaryTreesContent } from './binary-trees';
 import en from './en.json';
 import { heapsAndPriorityQueuesContent } from './heaps-and-priority-queues';
 import pl from './pl.json';
+import { triesContent } from './tries';
 
 export const trees: ModuleContent = {
   slug: 'trees',
@@ -14,5 +15,6 @@ export const trees: ModuleContent = {
     binarySearchTreesContent,
     balancedTreesContent,
     heapsAndPriorityQueuesContent,
+    triesContent,
   ],
 };
