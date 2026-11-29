@@ -17,12 +17,12 @@ export class ListNode {
 export const maxTreeNodes = 100_000;
 
 export class TreeNode {
-  readonly value: unknown;
+  readonly val: unknown;
   left: TreeNode | null;
   right: TreeNode | null;
 
-  constructor(value: unknown, left: TreeNode | null = null, right: TreeNode | null = null) {
-    this.value = value;
+  constructor(val: unknown, left: TreeNode | null = null, right: TreeNode | null = null) {
+    this.val = val;
     this.left = left;
     this.right = right;
   }
@@ -38,7 +38,7 @@ function isNodeLike(value: unknown): value is NodeLike {
 }
 
 interface TreeNodeLike {
-  readonly value: unknown;
+  readonly val: unknown;
   readonly left: unknown;
   readonly right: unknown;
 }
@@ -47,7 +47,7 @@ function isTreeNodeLike(value: unknown): value is TreeNodeLike {
   return (
     typeof value === 'object' &&
     value !== null &&
-    'value' in value &&
+    'val' in value &&
     'left' in value &&
     'right' in value
   );
@@ -173,11 +173,11 @@ export function treeToArray(root: unknown): Result<readonly JsonValue[], string>
     if (seen.size === maxTreeNodes) {
       return err(`Returned tree is larger than ${String(maxTreeNodes)} nodes`);
     }
-    if (!isJson(node.value) || node.value === null) {
+    if (!isJson(node.val) || node.val === null) {
       return err('Returned tree holds a value that is not JSON or is null');
     }
     seen.add(node);
-    items[items.length] = node.value;
+    items[items.length] = node.val;
     queue[queue.length] = node.left;
     queue[queue.length] = node.right;
   }

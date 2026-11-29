@@ -15,7 +15,7 @@ Module slug `trees`. Course order: Binary trees, Binary search trees, Balanced t
 
 ## Wave 1
 
-- **WP-39 Binary tree values in Exercises.** A `binary-tree` `ValueShape` encoded as a level-order array with `null` gaps (`[2, 1, 3, null, 4]`). The runner prelude provides a `TreeNode` class (`value`, `left`, `right`) and converts both ways. A `binary-tree-range` generator (a balanced BST over `0..size-1`) serves Complexity Tests. `ValueView` draws tree values with the `tree` Structure, and example calls print the level-order array.
+- **WP-39 Binary tree values in Exercises.** A `binary-tree` `ValueShape` encoded as a level-order array with `null` gaps (`[2, 1, 3, null, 4]`). The runner prelude provides a `TreeNode` class (`val`, `left`, `right`, matching `ListNode`) and converts both ways. A `binary-tree-range` generator (a balanced BST over `0..size-1`) serves Complexity Tests. `ValueView` draws tree values with the `tree` Structure, and example calls print the level-order array.
 - **WP-40 Heaps and priority queues** (`heaps-and-priority-queues`). Story: an emergency room triage queue. Teach the heap as a tree stored in an array (draw both), sift up on insert, sift down on extract, and heapify in O(n). Exercise over plain arrays, e.g. the k most urgent patients in O(n log k).
 - **WP-41 Tries** (`tries`). Story: a search box suggesting completions. Teach a trie over characters (one node per character, a done tone for end-of-word), insert, prefix lookup, and the memory cost. Exercise over strings, e.g. count the words that start with each query prefix.
 

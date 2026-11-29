@@ -47,11 +47,11 @@ function listNodeSource(type: string): string {
 function treeNodeSource(type: string): string {
   return [
     'class TreeNode {',
-    `  value: ${type};`,
+    `  val: ${type};`,
     '  left: TreeNode | null;',
     '  right: TreeNode | null;',
-    `  constructor(value: ${type}, left: TreeNode | null = null, right: TreeNode | null = null) {`,
-    '    this.value = value;',
+    `  constructor(val: ${type}, left: TreeNode | null = null, right: TreeNode | null = null) {`,
+    '    this.val = val;',
     '    this.left = left;',
     '    this.right = right;',
     '  }',
