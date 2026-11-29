@@ -1,0 +1,176 @@
+{
+  "title": "Balanced trees",
+  "story": {
+    "title": "The shelf that turned into a list",
+    "summary": "The library shelves its books in a search tree by call number, and it works well until donors drop off boxes of books that are already in order. Every new book lands to the right of the last one, the tree turns into a long chain, and finding a book takes as many looks as there are books. You need a shelf that repairs its own shape."
+  },
+  "uses": [
+    {
+      "title": "Ordered maps and sets in standard libraries",
+      "body": "Java's `TreeMap` and `TreeSet` are built on red-black trees, and common implementations of C++ `std::map` and `std::set` are too. A red-black tree is a relative of the AVL tree that also rebalances with rotations, allows a looser height bound and usually needs fewer rotations after a delete."
+    },
+    {
+      "title": "Database indexes",
+      "body": "Databases keep indexes in balanced trees. Most use B-trees, a wider relative with many keys in each node, so that a lookup touches only a few disk pages."
+    },
+    {
+      "title": "Nearest and range queries",
+      "body": "A balanced search tree finds the first key at or after a given key in `O(log n)`, and then walks on in sorted order. A hash map cannot answer questions such as the next free call number or all books between two numbers."
+    },
+    {
+      "title": "Keeping things in order inside the kernel",
+      "body": "The Linux kernel provides a red-black tree for its own code, and its scheduler has used one to keep the tasks waiting to run in order, so that it can find the next one quickly even as tasks come and go."
+    }
+  ],
+  "whenNot": "A balanced tree pays for its order: each node stores extra bookkeeping, and an insert or a delete may rotate on the way back up. If you only look up exact keys and never need the order, a hash map is simpler and takes `O(1)` on average. If the data is loaded once and never changes, a sorted array with binary search is smaller and faster. If you only need the smallest item again and again, a heap does less work.",
+  "outcomes": {
+    "read-balance-factors": "Read the height and balance factor of a node and say whether it is in range",
+    "pick-the-rotation": "Pick the rotation for each of the four cases: LL, RR, LR and RL",
+    "trace-a-rotation": "Trace a rotation as a few parent changes without breaking the search order",
+    "explain-log-height": "Explain why an AVL tree with `n` nodes has `O(log n)` height",
+    "check-balance-in-one-pass": "Check balance in `O(n)` by computing heights bottom-up in one pass"
+  },
+  "steps": {
+    "overview": {
+      "title": "A search tree that stays short",
+      "caption": "An [[avl-tree]] is a binary search tree that keeps itself balanced: after every insert or delete it repairs any place where one side has grown too tall. The drawing shows a finished example, with 20 on top, 10 and 30 below it, and 5 below 10. No side is more than one level taller than the other, anywhere."
+    },
+    "the-problem": {
+      "title": "Sorted donations make a chain",
+      "caption": "A donor brings six books in call number order, 10 to 60, and each one lands to the right of the last. A lookup for 60 now makes six looks, one for every book on the shelf. The [[height]] of a tree is the number of nodes on the longest path from the top down to a leaf, and an empty tree has height 0. This shelf has height 6, and lookups cost about as many looks as the height.",
+      "keyIdea": "Lookups in a search tree cost about its height, not its size."
+    },
+    "balance-factor": {
+      "title": "Measure the lean",
+      "caption": "The [[balance-factor]] of a node is the height of its left subtree minus the height of its right subtree. At 40 it is 0 - 2 = -2: the right side is two levels taller. An AVL tree allows only -1, 0 and +1 at every node. This shelf breaks the rule at 40, and at 30, 20 and 10 as well.",
+      "keyIdea": "In an AVL tree every node has a balance factor of -1, 0 or +1."
+    },
+    "spot-the-lean": {
+      "title": "Catch the lean right after an insert",
+      "caption": "This is a different shelf that was balanced until book 60 arrived. Walking back up from 60, the balance factors are 0 at 60, -1 at 50, -1 at 40 and -2 at 20, so 20 is the first node out of range. Its heavy child, 40, also leans right, which is the right-right case, or RR. The cure is a [[rotation]]: a few parent changes that lift 40 above 20.",
+      "keyIdea": "Fix the lowest node that is out of range, and the whole tree is balanced again."
+    },
+    "rotate-left": {
+      "title": "Rotate left: RR",
+      "caption": "A left rotation at 20 lifts its right child, 40. First 30 moves over to be the right child of 20, which lets go of 40, and for a moment 40 hangs apart on the right with 50 and 60 below it. Then 20 becomes the left child of 40, and 40 becomes the root. Now 40 has balance factor 0, and every node is in range.",
+      "keyIdea": "A single rotation changes only a few parents, so it costs `O(1)`."
+    },
+    "spot-the-left-lean": {
+      "title": "The mirror image: LL",
+      "caption": "Here is a shelf that leaned the other way: book 10 arrived and went to the far left. The balance factor at 50 is +2, and its left child 30 leans left too, which is the left-left case, or LL. The fix is the mirror of the last one, a right rotation at 50 that lifts 30."
+    },
+    "rotate-right": {
+      "title": "Rotate right: LL",
+      "caption": "The steps mirror a left rotation. First 40, the right child of 30, moves over to be the left child of 50, which lets go of 30. Then 50 becomes the right child of 30, and 30 becomes the root. The tree is balanced, and the in-order reading is still 10 to 60: rotations change parents, never the order.",
+      "keyIdea": "A rotation never changes the in-order sequence, so the tree stays a search tree."
+    },
+    "spot-the-zigzag": {
+      "title": "When one rotation is not enough: LR",
+      "caption": "Now 50 is too heavy on the left, but its left child, 20, leans right, because 25 went below 30. This is the left-right case, or LR. A single right rotation at 50 would only move the lean to the other side."
+    },
+    "two-rotations": {
+      "title": "A double rotation is two single ones",
+      "caption": "First, rotate left at 20 to lift 30 above it. That turns the zigzag into a plain left-left chain, with 25 moved over to 20. Then rotate right at 50, which lifts 30 again. The middle one of the three nodes ends up on top.",
+      "keyIdea": "Left-right: rotate left at the child, then right at the top."
+    },
+    "the-mirror-zigzag": {
+      "title": "And the mirror: RL",
+      "caption": "In the right-left case, or RL, the top node 20 is too heavy on the right, but its right child, 50, leans left. Rotate right at 50 to lift 30, which makes a right-right chain, then rotate left at 20. Again the middle node, 30, ends up on top, and 45 moves over to keep the order.",
+      "keyIdea": "The four cases are LL and RR with one rotation, and LR and RL with two."
+    },
+    "why-log-n": {
+      "title": "Why the height is O(log n)",
+      "caption": "This is the sparsest AVL tree of height 4. Every node on it leans by exactly one, so removing any leaf would break the rule or the height. Its seven nodes are one root plus the sparsest trees of heights 3 and 2, so the count grows like a Fibonacci number. An AVL tree of height `h` therefore holds exponentially many nodes, and a tree of `n` nodes is at most about `1.44 log n` levels tall: under 30 levels for a million books.",
+      "keyIdea": "Few nodes cannot make a tall AVL tree, so its height is `O(log n)`."
+    },
+    "check-preview": {
+      "title": "Next up: is the shelf balanced?",
+      "caption": "In Practice you write `isBalanced`, which takes a tree and returns whether every node has a balance factor of -1, 0 or +1. For this tree it returns `false`, because 30 has height 2 on the left and 0 on the right. Compute each height once, from the bottom up, and stop as soon as one node is out of range."
+    },
+    "where-you-meet-it": {
+      "title": "Where you will meet it",
+      "caption": "Here is where you meet balanced trees outside this library. Red-black trees power real libraries such as `TreeMap`, and the note under the list says when to pick something else."
+    }
+  },
+  "checks": {
+    "balance-factor-of-forty": {
+      "prompt": "The balance factor of a node is the height of its left subtree minus the height of its right subtree, and an empty subtree has height 0. What is the balance factor of 40 in this shelf?",
+      "options": {
+        "minus-two": "-2, because the left side is empty and the right side, 50 over 60, has height 2",
+        "plus-two": "2, because the right side is two levels taller and the factor is how much the taller side leads",
+        "minus-three": "-3, because 40, 50 and 60 are three nodes on the right",
+        "minus-one": "-1, because 40 has only one child, on the right"
+      },
+      "explanation": "It is -2: the left subtree of 40 is empty, height 0, and the right subtree starts at 50 and has height 2, so 0 - 2. A taller right side makes the number negative. The count of 3 includes 40 itself, but only the nodes below it form its right subtree. And the factor compares heights, not the number of children."
+    },
+    "new-root-after-left-rotation": {
+      "prompt": "Book 60 has pushed this shelf out of range at 20, which leans right. A left rotation at 20 lifts one node to the top of the shelf. Select the node that becomes the new root.",
+      "explanation": "It is 40. A left rotation lifts the right child, the heavy side, into the place of 20. The left child 10 stays below 20, and 30 is only a grandchild that moves over to keep the order."
+    },
+    "in-order-of-the-shelf": {
+      "prompt": "An in-order walk visits the left subtree, then the node itself, then the right subtree. Arrange the nodes of this shelf in the order an in-order walk visits them.",
+      "explanation": "The walk visits 10, 20, 30, 40, 50, 60. In a search tree everything smaller is on the left and everything larger on the right, so an in-order walk reads the call numbers in ascending order. A rotation changes parents but keeps this order."
+    },
+    "new-root-after-two-rotations": {
+      "prompt": "The top node, 50, is too heavy on the left, but its left child, 20, leans right, so one rotation is not enough. After the two rotations, one node is the root of this tree. Select it.",
+      "explanation": "It is 30. The first rotation lifts 30 above 20, and the second lifts it above 50. The node 20 is not lifted: it only turns into the left child of 30, and 50 into the right child."
+    },
+    "fix-for-right-left": {
+      "prompt": "Another shelf has the mirror shape: its top node is two levels too heavy on the right, but its right child leans left. Which rotations fix it?",
+      "options": {
+        "right-then-left": "Rotate right at the right child, then left at the top node, because the first one straightens the zigzag",
+        "left-only": "Rotate left at the top node only, because the top is heavy on the right",
+        "left-then-right": "Rotate left at the top node, then right at its new child, because the top is fixed first",
+        "right-only": "Rotate right at the top node, because the right child leans left"
+      },
+      "explanation": "Rotate right at the right child, then left at the top. A single left rotation at the top would only move the zigzag to the other side, so the tree would still be out of range. Starting at the top gives the wrong order, since the lean of the child has to be straightened first. A right rotation at the top lifts its left child, which makes the heavy side even heavier."
+    },
+    "sparsest-tree-of-height-four": {
+      "prompt": "Let `n(h)` be the fewest nodes an AVL tree of height `h` can have, with `n(1) = 1` and `n(2) = 2`. The sparsest tree of height `h` is a root plus a sparsest tree of height `h - 1` and one of height `h - 2`. What is `n(4)`?",
+      "options": {
+        "seven-nodes": "7, because n(3) = 4, and 4 + 2 + 1 = 7",
+        "six-nodes": "6, because n(3) + n(2) = 4 + 2",
+        "fifteen-nodes": "15, because a tree of height 4 is full",
+        "eight-nodes": "8, because each level doubles the count of the one before"
+      },
+      "explanation": "It is 7. First `n(3) = n(2) + n(1) + 1 = 4`, and then `n(4) = n(3) + n(2) + 1 = 4 + 2 + 1`. The root has to be counted, which is the +1, so 6 is one short. A full tree of height 4 has 15 nodes, but the sparsest AVL tree needs far fewer, and the count does not simply double."
+    },
+    "cost-of-recomputing-heights": {
+      "prompt": "To test a chain of `n` books for balance, you compute each node's height by walking down from it, every time. About how many nodes do these walks visit in total?",
+      "options": {
+        "quadratic": "`O(n²)`, because the walk from the top visits n nodes, the next n - 1, and so on",
+        "n-log-n": "`O(n log n)`, because the tree is halved at each level",
+        "linear": "`O(n)`, because every node is visited once",
+        "logarithmic": "`O(log n)`, because only one path matters"
+      },
+      "explanation": "It is `O(n²)`: the walks visit n + (n - 1) + ... + 1 nodes. In a chain nothing is halved, which is the whole problem, so n log n only holds for a balanced tree. Each node is walked once per ancestor, not once in total. The cure is to compute every height once and pass it up."
+    }
+  },
+  "terms": {
+    "height": {
+      "term": "height",
+      "gloss": "The number of nodes on the longest path from a node down to a leaf; an empty tree has height 0."
+    },
+    "balance-factor": {
+      "term": "balance factor",
+      "gloss": "The height of a node's left subtree minus the height of its right subtree."
+    },
+    "avl-tree": {
+      "term": "AVL tree",
+      "gloss": "A binary search tree that keeps the balance factor of every node at -1, 0 or +1 by rotating after inserts and deletes; named after Adelson-Velsky and Landis."
+    },
+    "rotation": {
+      "term": "rotation",
+      "gloss": "A change of a few parent links that lifts one node above its parent while keeping the in-order sequence unchanged; it takes `O(1)`."
+    }
+  },
+  "exercise": {
+    "title": "Is the shelf balanced?",
+    "task": "Write `isBalanced`, which takes the `root` of a tree and returns `true` when every node has a balance factor of -1, 0 or +1, that is, when its left and right subtrees differ in height by at most 1. An empty tree is balanced. The values play no role. Computing every height from scratch is too slow for a big shelf, so finish in `O(n)` by computing each height once, bottom-up.",
+    "hints": [
+      "Recomputing the height of both subtrees at every node walks the same nodes again and again. Which single value does a node need from each child to decide for itself?",
+      "Make one recursive function return the height of a subtree, so each node is visited once. The base case is an empty tree with height 0.",
+      "Let the function also report a failure, for example by returning `-1`. After computing both heights, return the failure if either child failed or the heights differ by more than 1; otherwise return `1 + max(left, right)`."
+    ]
+  }
+}
