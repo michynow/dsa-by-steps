@@ -13,7 +13,7 @@ No account, no server. Your progress lives in your browser.
 **Learn** walks through the idea on a Stage:
 
 - **Steps.** Each Step introduces one idea. Arrays, linked lists, stacks, queues and hash maps are drawn as SVG and animate as the Step plays. Pointers such as `left`, `right`, `lo`, `mid` and `hi` move across them.
-- **Your turn.** Before some Steps play, a Check asks you to predict the outcome, either by choosing an answer or by picking the element on the Stage. A wrong answer lets you retry, and after three misses you can ask to be shown.
+- **Your turn.** Before some Steps play, a Check asks you to predict the outcome, either by choosing an answer, picking the element on the Stage or putting items in order. A wrong answer lets you retry, and after three misses you can ask to be shown.
 - **Terms.** New vocabulary appears as Term chips with a short definition the first time it shows up.
 - **Uses.** Each Lesson ends with where you meet the structure in real systems, and when you should pick something else.
 
@@ -31,8 +31,9 @@ The whole interface is available in English and Polish, works with the keyboard 
 | -------------------------- | ------------------------------------------------------------------------------ |
 | 1. Foundations             | Big-O · Arrays and two pointers · Linked lists · Stacks and queues · Hash maps |
 | 2. Searching and recursion | Binary search · Recursion · Sliding window · Prefix sums                       |
+| 3. Sorting                 | Elementary sorts · Merge sort · Quick sort · Counting and radix sort           |
 
-Sorting, trees, graphs, dynamic programming and common patterns are planned next. The full map is in [docs/curriculum.md](docs/curriculum.md).
+Trees, graphs, dynamic programming and common patterns are planned next. The full map is in [docs/curriculum.md](docs/curriculum.md).
 
 ## Running it locally
 
