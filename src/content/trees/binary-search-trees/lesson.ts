@@ -4,11 +4,7 @@ function ref(structureId: string, elementId: string): ElementRef {
   return { structureId, elementId };
 }
 
-function node(
-  value: number,
-  left: string | null = null,
-  right: string | null = null,
-): TreeNode {
+function node(value: number, left: string | null = null, right: string | null = null): TreeNode {
   return { id: `n${String(value)}`, value, children: [left, right] };
 }
 
@@ -64,10 +60,7 @@ export const binarySearchTreesLesson: Lesson = {
     {
       id: 'the-problem',
       kind: 'problem',
-      events: [
-        { type: 'remove', structureId: 'sample' },
-        tree('shelf', shelfNodes(), 'n50'),
-      ],
+      events: [{ type: 'remove', structureId: 'sample' }, tree('shelf', shelfNodes(), 'n50')],
     },
     {
       id: 'search-walks-down',
@@ -134,7 +127,12 @@ export const binarySearchTreesLesson: Lesson = {
       check: {
         kind: 'choice',
         id: 'removing-a-leaf',
-        options: ['cut-the-link', 'promote-a-neighbour', 'copy-and-remove-parent', 'rebuild-the-shelf'],
+        options: [
+          'cut-the-link',
+          'promote-a-neighbour',
+          'copy-and-remove-parent',
+          'rebuild-the-shelf',
+        ],
         correct: 'cut-the-link',
       },
     },
@@ -198,13 +196,7 @@ export const binarySearchTreesLesson: Lesson = {
         { type: 'remove', structureId: 'donations' },
         tree(
           'preview',
-          [
-            node(50, 'n30', 'n70'),
-            node(30, 'n20', 'n60'),
-            node(70),
-            node(20),
-            node(60),
-          ],
+          [node(50, 'n30', 'n70'), node(30, 'n20', 'n60'), node(70), node(20), node(60)],
           'n50',
         ),
         highlight('preview', 'n60', 'error'),

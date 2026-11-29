@@ -31,8 +31,7 @@ const longChain = Array.from({ length: 500 }, (_, index): readonly JsonValue[] =
 
 export const isValidShelfExercise: Exercise = {
   functionName: 'isValidShelf',
-  starterCode:
-    'function isValidShelf(root: TreeNode | null): boolean {\n  return false;\n}\n',
+  starterCode: 'function isValidShelf(root: TreeNode | null): boolean {\n  return false;\n}\n',
   referenceSolution: `function isValidShelf(root: TreeNode | null): boolean {
   function fits(node: TreeNode | null, below: number, above: number): boolean {
     if (node === null) return true;
