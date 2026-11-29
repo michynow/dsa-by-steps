@@ -1,0 +1,206 @@
+{
+  "title": "Binary trees",
+  "story": {
+    "title": "A knockout tournament bracket",
+    "summary": "Eight teams play a knockout tournament, and the organiser keeps the seven matches in a tree: the final at the top, the first-round matches at the bottom. The same bracket has to be listed in several orders: the final first, the order the matches are played, and round by round."
+  },
+  "uses": [
+    {
+      "title": "Expression trees",
+      "body": "A compiler or a calculator turns `(2 + 3) * 4` into a tree with operators in the inner nodes and numbers in the leaves. A post-order walk evaluates it, because both operands are computed before the operator that uses them."
+    },
+    {
+      "title": "File systems and web pages",
+      "body": "Folders hold files and other folders, and the DOM of a web page holds elements inside elements. These are trees whose nodes can have more than two children, and the same walks apply: a depth-first walk lists a folder with everything inside it, and a level walk finds the shallowest match first."
+    },
+    {
+      "title": "Search trees and heaps",
+      "body": "Binary search trees, the next Lesson, keep their values ordered so that an in-order walk lists them sorted. Heaps, which priority queues use, are binary trees too."
+    },
+    {
+      "title": "Brackets and decision trees",
+      "body": "With a power-of-two number of teams, a knockout bracket is a binary tree. A decision tree, used in machine learning, asks a yes or no question at each inner node and gives an answer at a leaf."
+    }
+  ],
+  "whenNot": "A binary tree is a poor fit when you need a value by position or by key: an array gives the item at an index in `O(1)`, a hash map gives a value by key in `O(1)` on average, and finding a value in an unordered binary tree means walking all `n` nodes. A tree that grows into a chain has height `n`, and a recursive walk then goes `n` calls deep, which can overflow the call stack for tens of thousands of nodes; use a loop with your own stack or queue instead. When a node can have many children, as a folder can, a general tree fits better than a binary one.",
+  "outcomes": {
+    "name-the-parts": "Name the root, leaves, parents, children and subtrees of a binary tree",
+    "measure-depth-and-height": "Measure the depth of a node and the height of a tree",
+    "trace-the-depth-first-walks": "Trace a pre-order, in-order and post-order walk and list the nodes in the order they are visited",
+    "trace-level-order": "Trace a level-order walk with a queue, one node at a time",
+    "state-the-cost": "State what a traversal costs in time and in recursion depth"
+  },
+  "steps": {
+    "overview": {
+      "title": "A tree of matches",
+      "caption": "A [[binary-tree]] is a set of nodes in which every node has at most two children, a left one and a right one. The top node is the [[root]], and a node with no children is a [[leaf]]. The drawing shows a finished example: the bracket of four teams, where match 3, the final, is the root and matches 1 and 2 are leaves."
+    },
+    "the-problem": {
+      "title": "Reading a bracket in the right order",
+      "caption": "Eight teams play a knockout tournament, which makes seven matches, numbered in the order they are played. Each match is a node: the two matches that feed into it are its children, and the match it feeds is its parent. The organiser wants the matches listed in several orders, but a tree has no built-in first and next like an array. Visiting every node in an order set by a rule is a [[traversal]].",
+      "keyIdea": "A tree has no natural order, so a traversal needs a rule that says which node comes next."
+    },
+    "parents-and-children": {
+      "title": "Parents and children",
+      "caption": "Match 6 is the parent of matches 4 and 5, which are its left and right children. Every node except the root has exactly one parent, and in a binary tree no node has more than two children. Matches 4 and 5 are siblings, because they share a parent."
+    },
+    "depth-and-height": {
+      "title": "Depth and height",
+      "caption": "The [[depth]] of a node is the number of lines you cross going down from the root to it, so the root has depth 0. Match 5 sits at depth 2: from 7 down to 6, then down to 5. The [[height]] of a tree is the depth of its deepest leaf, so this bracket has height 2.",
+      "keyIdea": "Depth counts down from the root; height is the depth of the deepest leaf."
+    },
+    "a-subtree-is-a-tree": {
+      "title": "Every child starts a smaller tree",
+      "caption": "Match 3 together with everything below it, matches 1 and 2, forms a smaller tree of its own: a subtree. The whole bracket is a root plus a left subtree and a right subtree, and each of those is built the same way. That self-similar shape is why [[recursion]] suits trees: handle one node, then hand each child to the same function. An empty child, `null`, is where the calls stop.",
+      "keyIdea": "A tree is a root plus smaller trees, so a function that calls itself on each child can walk all of it."
+    },
+    "pre-order": {
+      "title": "Pre-order: visit, then left, then right",
+      "caption": "[[pre-order]] visits a node as soon as the walk reaches it, then walks its left subtree, then its right subtree. The pointer `here` starts at match 7 and visits 7, 3, 1, 2, 6, 4, 5, and each visited match turns done. When a call ends, the walk returns to the parent and goes on with the next child. Use it to list a bracket from the final downwards: every match comes before the matches that feed it."
+    },
+    "in-order": {
+      "title": "In-order: left, then visit, then right",
+      "caption": "[[in-order]] walks the left subtree first, visits the node, and then walks the right subtree. The walk passes match 7 on its way down and visits it only after the whole left side is done, so the order is 1, 3, 2, 7, 4, 6, 5. In this drawing that is the order the matches stand from left to right. Search trees in the next Lesson rely on this order."
+    },
+    "post-order": {
+      "title": "Post-order: left, right, then visit",
+      "caption": "[[post-order]] walks the left subtree, then the right subtree, and visits the node last. Match 1 comes first, because it is the first node the walk reaches that has no children, and the root comes last: 1, 2, 3, 4, 5, 6, 7. That is exactly the order the matches are played, because a match can only be played after both matches that feed it.",
+      "keyIdea": "Post-order visits a node after both of its subtrees."
+    },
+    "level-order-queue": {
+      "title": "Level-order: one round at a time",
+      "caption": "[[level-order]] visits the tree row by row, like the rounds of the tournament: the final, then the semifinals, then the first round. Recursion cannot do this, because it dives into a subtree before it looks at the next node of the same row. A queue can: take the match at the front, visit it, and add its children to the back. After visiting matches 7 and 3, the queue holds 6, 1 and 2.",
+      "keyIdea": "A queue visits nodes in the order they were found, which is row by row."
+    },
+    "finish-the-rows": {
+      "title": "Finish the rows",
+      "caption": "The front of the queue is 6, so the walk visits match 6 and adds its children, 4 and 5, to the back. Matches 1 and 2 were added before 4 and 5, so they are visited first, and the whole bracket comes out as 7, 3, 6, 1, 2, 4, 5. Every node enters the queue once and leaves it once."
+    },
+    "cost-of-a-walk": {
+      "title": "What a walk costs",
+      "caption": "Every traversal visits each of the `n` nodes once and does a constant amount of work there, so it takes `O(n)` time. The recursion goes as many calls deep as the height `h`, and the queue holds about one row at a time. This bracket is only 2 high, but a chain of `n` nodes is `n - 1` high, and then the recursion goes `n` calls deep.",
+      "keyIdea": "A traversal takes `O(n)` time, and the recursion goes as deep as the height."
+    },
+    "rows-preview": {
+      "title": "Next up: the rounds of the bracket",
+      "caption": "In Practice you write `levelRows`, which takes the root of a binary tree and returns its values row by row, like the three rows shown for this bracket. Each row lists its values from left to right, and an empty tree gives no rows. Visiting every node once takes `O(n)`, so take care how your code takes nodes off the front of its line."
+    },
+    "where-you-meet-it": {
+      "title": "Where you will meet it",
+      "caption": "Here is where you meet binary trees and their walks outside the bracket. The note under them says when to pick something else."
+    }
+  },
+  "checks": {
+    "parent-of-four-and-five": {
+      "prompt": "Matches 4 and 5 are the two children of one match. Select that parent.",
+      "explanation": "The parent is match 6. It is the match that matches 4 and 5 feed into, and the line from each of them goes up to it. Match 3 is the parent of matches 1 and 2, not of 4 and 5."
+    },
+    "depth-of-match-five": {
+      "prompt": "The depth of a node is the number of lines you cross going down from the root to it. What is the depth of match 5?",
+      "options": {
+        "two-lines": "2, because the way down 7, 6, 5 crosses two lines",
+        "three-matches": "3, because the way down passes through three matches",
+        "one-step": "1, because match 5 is a child, one step below its parent",
+        "match-number": "5, because the depth is the number written on the node"
+      },
+      "explanation": "The depth is 2: the root is at depth 0, match 6 at depth 1 and match 5 at depth 2. Counting the three matches on the way counts nodes, not lines, and gives one too many. One step is the distance to the parent, not to the root. The number on a node is its value and says nothing about where it stands."
+    },
+    "matches-in-a-subtree": {
+      "prompt": "The subtree of match 3 is match 3 together with everything below it. How many matches are in it?",
+      "options": {
+        "three-matches": "3, because it holds match 3 and the two matches below it, 1 and 2",
+        "two-children-only": "2, because only its children 1 and 2 hang below it",
+        "four-with-parent": "4, because its parent, match 7, belongs with it",
+        "one-match": "1, because the subtree is just match 3"
+      },
+      "explanation": "The subtree has 3 matches: match 3 itself and both of its children. A subtree includes its own top node, so 2 leaves it out. It never includes the parent, because the parent is above it, not below. Leaving out the children would mean there is no subtree at all."
+    },
+    "third-in-pre-order": {
+      "prompt": "Pre-order visits a node, then its whole left subtree, then its whole right subtree. It visits match 7 first and match 3 second. Select the match it visits third.",
+      "explanation": "The third match is 1. After match 3 the walk goes into its left subtree, and that subtree has to be finished before anything to its right, so it goes straight down to match 1. Match 2 comes later, and match 6 comes only after the whole left side of the root is done."
+    },
+    "in-order-sequence": {
+      "prompt": "In-order walks a node's whole left subtree, then visits the node, then walks its whole right subtree. Arrange the matches in the order in-order visits them.",
+      "explanation": "The order is 1, 3, 2, 7, 4, 6, 5. The walk goes down the left side to match 1, visits 3 after its left subtree, then 2, and only then visits the root, 7. The right side of the root follows the same rule: 4, 6, 5."
+    },
+    "first-in-post-order": {
+      "prompt": "Post-order walks the left subtree, then the right subtree, and visits the node last. Which match does it visit first?",
+      "options": {
+        "leftmost-leaf": "1, because the walk goes down the left side to a node with no children and visits that first",
+        "the-root": "7, because the walk starts at the root and visits it as it arrives",
+        "left-child-of-root": "3, because the left child of the root is the first node of the left side",
+        "pre-order-backwards": "5, because post-order is pre-order read backwards, so it starts at the last match pre-order reaches"
+      },
+      "explanation": "The first match is 1. A node is visited only after both of its subtrees, so the walk keeps going down until it reaches a node with nothing below it. The root is visited last, not first, and match 3 has to wait for match 1 and match 2. Reading pre-order backwards gives a different order: it visits a node before its children, and post-order after them."
+    },
+    "next-in-the-queue": {
+      "prompt": "The walk takes the match at the front of the queue, and the queue now holds 6, 1 and 2, in that order. Select the match it visits next.",
+      "explanation": "The next match is 6, because it is at the front: it was added to the queue before 1 and 2. Match 1 is a child of the match that was just visited, but a queue serves matches in the order they were added, not by how close they are. That is what keeps the walk on one row at a time."
+    },
+    "cost-of-a-traversal": {
+      "prompt": "A traversal visits every match once. How long does a walk over a binary tree of `n` nodes take?",
+      "options": {
+        "n-once-each": "`O(n)`, because each of the `n` nodes is visited once and does a constant amount of work",
+        "height-only": "`O(h)`, because the walk follows one path down the tree",
+        "n-log-n": "`O(n log n)`, because every node is reached by walking down about `log n` levels",
+        "n-squared": "`O(n²)`, because each node is compared with every other node"
+      },
+      "explanation": "A traversal takes `O(n)`: each node is entered once, and the work at a node does not depend on `n`. A walk down one path would only reach the nodes on that path, and a traversal has to reach all of them. A node is not reached again from the root, so there is no extra `log n` factor, and nodes are never compared with each other."
+    }
+  },
+  "terms": {
+    "binary-tree": {
+      "term": "binary tree",
+      "gloss": "A tree in which every node has at most two children, a left one and a right one."
+    },
+    "root": {
+      "term": "root",
+      "gloss": "The top node of a tree, the only node that has no parent."
+    },
+    "leaf": {
+      "term": "leaf",
+      "gloss": "A node that has no children."
+    },
+    "traversal": {
+      "term": "traversal",
+      "gloss": "Visiting every node of a structure once, in an order set by a rule."
+    },
+    "depth": {
+      "term": "depth",
+      "gloss": "The number of lines on the way down from the root to a node; the root has depth 0."
+    },
+    "height": {
+      "term": "height",
+      "gloss": "The depth of the deepest leaf of a tree, that is, the longest way down from the root."
+    },
+    "recursion": {
+      "term": "recursion",
+      "gloss": "Solving a problem with a function that calls itself on a smaller piece of the same problem."
+    },
+    "pre-order": {
+      "term": "pre-order",
+      "gloss": "A traversal that visits a node first, then its left subtree, then its right subtree."
+    },
+    "in-order": {
+      "term": "in-order",
+      "gloss": "A traversal that walks the left subtree, visits the node, and then walks the right subtree."
+    },
+    "post-order": {
+      "term": "post-order",
+      "gloss": "A traversal that walks the left subtree, then the right subtree, and visits the node last."
+    },
+    "level-order": {
+      "term": "level-order",
+      "gloss": "A traversal that visits the nodes row by row from the root downwards, using a queue."
+    }
+  },
+  "exercise": {
+    "title": "List the rounds of the bracket",
+    "task": "The organiser wants the matches listed round by round, starting with the final. Write `levelRows`, which takes the `root` of a binary tree and returns its values level by level, from the top down, with each level listed from left to right. An empty tree gives `[]`. Visiting every node once is enough for `O(n)`, so a long bracket must not take much longer than that.",
+    "hints": [
+      "A tree has no way to hand you a whole row at once. Think about which walk from this Lesson visits the nodes row by row, and what it needs to remember.",
+      "Work one row at a time: keep the nodes of the current row, record their `val` as one row of the answer, and collect their `left` and `right` children that are not `null` as the next row. Stop when a row is empty.",
+      "Do not take nodes off the front of one long array with `shift` on a big tree: every other item moves, and the walk becomes slow. Build a fresh array for each row, or move an index along the array instead."
+    ]
+  }
+}
