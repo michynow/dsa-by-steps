@@ -1,29 +1,26 @@
-import type { Exercise, TestCase } from '@/domain';
+import type { Exercise, JsonValue, TestCase } from '@/domain';
 
-interface Player {
-  readonly name: string;
-  readonly score: number;
-}
-
-const board = (...entries: readonly (readonly [string, number])[]): readonly Player[] =>
+const board = (...entries: readonly (readonly [string, number])[]): readonly JsonValue[] =>
   entries.map(([name, score]) => ({ name, score }));
 
 const ranking = (
   id: string,
-  players: readonly Player[],
-  expected: readonly Player[],
+  players: readonly JsonValue[],
+  expected: readonly JsonValue[],
 ): TestCase => ({
   id,
   args: [{ shape: 'value', value: players }],
   expected: { shape: 'value', value: expected },
 });
 
-const longBoard: readonly Player[] = Array.from({ length: 300 }, (_, index) => ({
-  name: `player-${String(index)}`,
-  score: (index * 7) % 10,
-}));
+const longEntries: readonly (readonly [string, number])[] = Array.from(
+  { length: 300 },
+  (_, index) => [`player-${String(index)}`, (index * 7) % 10],
+);
 
-const longBoardRanked: readonly Player[] = [...longBoard].sort((a, b) => b.score - a.score);
+const longBoard = board(...longEntries);
+
+const longBoardRanked = board(...[...longEntries].sort((a, b) => b[1] - a[1]));
 
 export const rankPlayersExercise: Exercise = {
   functionName: 'rankPlayers',

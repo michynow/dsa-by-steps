@@ -33,9 +33,10 @@ function swap(a: string, b: string): StepEvent {
 }
 
 function mark(ids: readonly string[], tone: 'focus' | 'done'): readonly StepEvent[] {
-  return ids.map(
-    (id): StepEvent => ({ type: 'highlight', highlight: { target: player(id), tone } }),
-  );
+  return ids.map((id): StepEvent => ({
+    type: 'highlight',
+    highlight: { target: player(id), tone },
+  }));
 }
 
 export const elementarySortsLesson: Lesson = {
