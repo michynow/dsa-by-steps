@@ -7,10 +7,12 @@ import {
   findStructure,
   hasElement,
   isLinkedList,
+  isTree,
   replaceStructure,
   requireElement,
   unknownElement,
 } from './scene-access';
+import { validateTree } from './tree-shape';
 import type { EventOf, Reduction } from './scene-access';
 import type { ElementId, Primitive, Scene, SceneError, StepEvent, Structure } from './types';
 
@@ -39,7 +41,8 @@ function validateStructure(structure: Structure, event: StepEvent): Result<null,
       id: duplicate,
     });
   }
-  return isLinkedList(structure) ? validateListLinks(structure, event) : ok(null);
+  if (isLinkedList(structure)) return validateListLinks(structure, event);
+  return isTree(structure) ? validateTree(structure, event) : ok(null);
 }
 
 export function applyCreate(scene: Scene, event: EventOf<'create'>): Reduction {
@@ -83,6 +86,8 @@ function withValue(structure: Structure, elementId: ElementId, value: Primitive)
         ...structure,
         buckets: structure.buckets.map((bucket) => bucket.map(update)),
       };
+    case 'tree':
+      return { ...structure, nodes: structure.nodes.map(update) };
   }
 }
 

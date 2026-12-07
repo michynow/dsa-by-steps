@@ -194,6 +194,7 @@ function generatorTextIssues(generator: InputGenerator): readonly ExerciseIssue[
   switch (generator.kind) {
     case 'range':
     case 'linked-list-range':
+    case 'binary-tree-range':
       return [];
     case 'string-range':
       return textIssues('prefix', generator.prefix);

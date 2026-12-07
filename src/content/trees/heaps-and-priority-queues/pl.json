@@ -1,0 +1,169 @@
+{
+  "title": "Kopce i kolejki priorytetowe",
+  "story": {
+    "title": "Segregacja pacjentów na izbie przyjęć",
+    "summary": "Izba przyjęć nadaje każdemu pacjentowi liczbę określającą ciężkość stanu, a wolna pielęgniarka musi wezwać następnego najciężej chorego, choćby kolejka była bardzo długa. Ciągle przychodzą nowi pacjenci, więc izba potrzebuje struktury, która dodaje pacjenta i wydaje najpilniejszego, a obie czynności robi bez ponownego sortowania wszystkich."
+  },
+  "uses": [
+    {
+      "title": "Liczniki czasu i planiści zadań",
+      "body": "Planista musi raz po raz znaleźć zadanie, na które przyszła kolej. libuv, biblioteka pod Node.js, trzyma swoje liczniki czasu w kopcu minimum uporządkowanym według terminu, a środowisko uruchomieniowe Go też trzyma je w kopcu, więc najbliższy licznik zawsze leży w korzeniu."
+    },
+    {
+      "title": "Najkrótsze ścieżki",
+      "body": "Algorytm Dijkstry raz po raz bierze najbliższy wierzchołek, którego jeszcze nie skończył. Gdy kolejką priorytetową jest kopiec binarny, działa w czasie `O((V + E) log V)` na grafie z `V` wierzchołkami i `E` krawędziami."
+    },
+    {
+      "title": "k najlepszych ze strumienia",
+      "body": "Żeby zachować `k` największych wartości z długiego strumienia, trzymasz je w kopcu minimum o rozmiarze `k` i wymieniasz korzeń, gdy nadejdzie lepsza wartość. Kosztuje to `O(n log k)` czasu i `O(k)` pamięci, i tak działają funkcje takie jak `heapq.nlargest` w Pythonie."
+    },
+    {
+      "title": "Sortowanie przez kopcowanie",
+      "body": "Sortowanie przez kopcowanie (heapsort) buduje kopiec w czasie `O(n)`, a potem `n` razy zabiera najpilniejszy element. Sortuje w czasie `O(n log n)` w najgorszym przypadku, w miejscu, bez dodatkowej tablicy."
+    }
+  ],
+  "whenNot": "Kopiec jest dobry w jednej rzeczy: wskazaniu najpilniejszego elementu. Znalezienie dowolnego elementu, sprawdzenie, czy pacjent czeka, albo odczytanie wszystkich pacjentów po kolei kosztuje `O(n)` lub pełne sortowanie, więc do tych zadań lepiej pasuje mapa haszująca, zrównoważone drzewo wyszukiwania albo posortowana tablica. Kopiec nie jest też stabilny: pacjenci o równej ciężkości mogą wychodzić w dowolnej kolejności, więc jeśli liczy się zasada kto pierwszy, ten pierwszy, dodaj numer przyjścia do klucza.",
+  "outcomes": {
+    "state-the-heap-rule": "Sformułuj regułę kopca i powiedz, czego nie obiecuje ona o rodzeństwie",
+    "find-parent-and-children": "Znajdź rodzica i dzieci pacjenta za pomocą `(i - 1) >> 1`, `2i + 1` i `2i + 2`",
+    "sift-up-after-insert": "Prześledź `siftUp` po wstawieniu",
+    "sift-down-after-extract": "Prześledź `siftDown` po zabraniu najpilniejszego pacjenta",
+    "build-in-linear-time": "Wyjaśnij, dlaczego `heapify` kosztuje `O(n)`, a nie `O(n log n)`"
+  },
+  "steps": {
+    "overview": {
+      "title": "Drzewo zapisane w rzędzie",
+      "caption": "[[heap]] (kopiec) to drzewo, w którym każdy pacjent jest co najmniej tak ciężki jak pacjenci bezpośrednio pod nim, więc najcięższy zawsze stoi w korzeniu. Kopiec jest zapisany w zwykłej tablicy, a rysunek pokazuje tych samych siedmiu pacjentów jako drzewo i jako rząd. [[priority-queue]] (kolejka priorytetowa), która zawsze obsługuje najpierw najpilniejszy element, jest zwykle zbudowana na kopcu."
+    },
+    "the-problem": {
+      "title": "Zawsze wołaj najpilniejszego pacjenta",
+      "caption": "Każdy pacjent ma liczbę określającą ciężkość stanu, a wyższa liczba oznacza większą pilność. Posortowana lista od razu wydaje najcięższego pacjenta, ale wstawienie każdego nowego kosztuje `O(n)`. Nieposortowana lista przyjmuje nowych od razu, ale znalezienie najcięższego pacjenta kosztuje `O(n)`. Kopiec sprawia, że oba zadania są tanie."
+    },
+    "the-heap-rule": {
+      "title": "Reguła kopca",
+      "caption": "Każdy pacjent jest co najmniej tak ciężki jak oboje jego dzieci. Tu 7 jest co najmniej tak ciężki jak 3 i 5, a 9 jak 7 i 8. Ta jedna reguła wystarcza, żeby najcięższy pacjent stał w korzeniu, skąd odczytujesz go w `O(1)`.",
+      "keyIdea": "Kopiec porównuje każdego pacjenta tylko z jego własnymi dziećmi, a to wystarcza, żeby najcięższy pacjent był na górze."
+    },
+    "stored-in-an-array": {
+      "title": "Zapisany w tablicy",
+      "caption": "Odczytaj drzewo poziom po poziomie, od lewej do prawej, a dostaniesz rząd. Nie trzeba żadnych wskaźników: dla pacjenta o indeksie `i` rodzic jest pod `(i - 1) >> 1`, a dzieci pod `2i + 1` i `2i + 2`. Dla `i = 1`, gdzie leży 7, rodzic ma indeks 0, a dzieci indeksy 3 i 4.",
+      "keyIdea": "W kopcu zapisanym w tablicy rodzic elementu `i` jest pod `(i - 1) >> 1`, a jego dzieci pod `2i + 1` i `2i + 2`."
+    },
+    "add-at-the-end": {
+      "title": "Dodaj na końcu",
+      "caption": "Nowy pacjent o ciężkości 10 zajmuje pierwsze wolne miejsce na końcu rzędu, czyli indeks 7. W drzewie to następne wolne miejsce na dolnym poziomie, więc drzewo pozostaje wypełnione od lewej do prawej. Kształt jest dobry, ale 10 stoi teraz pod 3 i reguła kopca jest złamana na tym jednym połączeniu."
+    },
+    "sift-up": {
+      "title": "Sift up: zamiana z rodzicem",
+      "caption": "Rodzic indeksu 7 jest pod `(7 - 1) >> 1`, czyli pod indeksem 3, i leży tam 3. Nowy pacjent jest cięższy, więc obaj zamieniają się miejscami w drzewie i w rzędzie. Ten ruch nazywa się `siftUp`: pacjent wspina się, dopóki jego rodzic jest lżejszy."
+    },
+    "reach-the-root": {
+      "title": "Wspinaj się, aż reguła zacznie obowiązywać",
+      "caption": "Teraz 10 stoi pod indeksem 3, a jego rodzic pod indeksem 1 ma 7, więc zamieniają się. Potem 10 stoi pod indeksem 1, a jego rodzic, korzeń, ma 9, więc też się zamieniają. Korzeń nie ma rodzica, więc 10 zatrzymuje się tam i każde połączenie znów spełnia regułę.",
+      "keyIdea": "`siftUp` przesuwa pacjenta o jeden poziom w górę na jedną zamianę, więc wstawienie kosztuje `O(log n)`."
+    },
+    "take-the-most-urgent": {
+      "title": "Zabierz najpilniejszego pacjenta",
+      "caption": "Pielęgniarka woła pacjenta z korzenia, 10, i na górze zostaje dziura. Ostatni pacjent w rzędzie, 3, wskakuje w dziurę, a rząd robi się o jedną komórkę krótszy. Kształt znów jest dobry, ale 3 stoi teraz nad 9 i 8, więc reguła kopca jest złamana w korzeniu."
+    },
+    "sift-down": {
+      "title": "Sift down: zamiana z większym dzieckiem",
+      "caption": "Korzeń 3 ma dwoje dzieci, 9 i 8, i zamienia się z cięższym, 9. Pod indeksem 1 dzieci to 7 i 5, więc 3 zamienia się z 7. Pod indeksem 3 nie ma dzieci, więc 3 się zatrzymuje. Ten ruch nazywa się `siftDown` i zajmuje co najwyżej około `log n` zamian.",
+      "keyIdea": "`siftDown` zamienia się z cięższym dzieckiem, więc nowy rodzic jest co najmniej tak ciężki jak oboje swoich dzieci."
+    },
+    "build-from-a-pile": {
+      "title": "Zbuduj kopiec ze sterty",
+      "caption": "Siedmiu pacjentów przychodzi naraz, w dowolnej kolejności. Wstawianie ich po jednym kosztuje `O(log n)` każdy, czyli razem `O(n log n)`. [[heapify]] (budowanie kopca) jest szybsze: traktuje rząd jak gotowe drzewo i naprawia je od dołu. Cztery liście to kopce z jednego pacjenta, więc zaczyna od ostatniego rodzica, indeksu 2."
+    },
+    "sift-down-every-parent": {
+      "title": "Opuść każdego rodzica",
+      "caption": "Pod indeksem 2 pacjent 3 zamienia się ze swoim większym dzieckiem, 8. Pod indeksem 1 pacjent 5 zamienia się z 9. W korzeniu pacjent 2 zamienia się z 9, a potem z 7, więc opada o dwa poziomy. Większość pacjentów stoi nisko w drzewie i opada tylko o poziom lub dwa, więc całe budowanie trwa `O(n)`.",
+      "keyIdea": "`heapify` buduje kopiec w `O(n)`, bo połowa pacjentów to liście, a tylko korzeń może opaść przez całą wysokość."
+    },
+    "triage-preview": {
+      "title": "Dalej: k najpilniejszych",
+      "caption": "W Practice piszesz `mostUrgent`, która przyjmuje `severities` i liczbę `k`, a zwraca `k` najwyższych ciężkości, od najcięższej. Dla tego rzędu i `k = 3` zwraca `[9, 8, 7]`. Trzymaj kopiec `k` najlepszych dotąd pacjentów z najlżejszym z nich na górze, więc każdy nowy kosztuje najwyżej `O(log k)`, a cały przebieg `O(n log k)`."
+    },
+    "where-you-meet-it": {
+      "title": "Gdzie to spotkasz",
+      "caption": "Oto miejsca, w których spotkasz kopiec i kolejkę priorytetową poza tą izbą przyjęć. Uwaga pod nimi mówi, kiedy wybrać coś innego."
+    }
+  },
+  "checks": {
+    "are-siblings-ordered": {
+      "prompt": "W kopcu 9 ma dwoje dzieci: 7 po lewej i 8 po prawej. Pacjent 7 jest lżejszy od pacjenta 8. Czy to dozwolone?",
+      "options": {
+        "siblings-free": "Tak, bo reguła porównuje pacjenta tylko z jego własnymi dziećmi, a nie z rodzeństwem",
+        "only-the-root": "Tak, bo regułę sprawdza się tylko w korzeniu, więc każdy inny pacjent może stać gdziekolwiek",
+        "left-bigger": "Nie, bo lewe dziecko musi być co najmniej tak ciężkie jak prawe",
+        "row-sorted": "Nie, bo rząd musi iść od najcięższego do najlżejszego, a `7 8` jest w złej kolejności"
+      },
+      "explanation": "Jest dozwolone. Kopiec porównuje każdego pacjenta tylko z jego własnymi dziećmi: 9 jest co najmniej tak ciężki jak 7 i 8 i tego wymaga reguła. Które rodzeństwo stoi po lewej, nie ma znaczenia, a regułę sprawdza się przy każdym pacjencie, nie tylko w korzeniu. Posortowanie całego rzędu byłoby regułą silniejszą i kosztowałoby `O(n)` przy każdym wstawieniu."
+    },
+    "where-the-newcomer-goes": {
+      "prompt": "Przychodzi nowy pacjent o ciężkości 10. Gdzie kopiec go najpierw umieszcza?",
+      "options": {
+        "next-free-place": "Na pierwszym wolnym miejscu na końcu rzędu, bo drzewo pozostaje wypełnione poziom po poziomie, a porządek naprawia się potem",
+        "at-the-root": "W korzeniu, bo 10 jest cięższy od każdego czekającego pacjenta",
+        "sorted-place": "Na jego posortowanym miejscu w rzędzie, przesuwając pozostałych pacjentów, bo kopiec trzyma rząd w porządku",
+        "under-the-least": "Pod najlżejszym pacjentem, 2, bo nowi czekają za pacjentem najmniej pilnym"
+      },
+      "explanation": "Nowy pacjent trafia na pierwsze wolne miejsce na końcu rzędu. Dzięki temu drzewo pozostaje wypełnione poziom po poziomie, a rząd nie ma dziur, więc wzory na indeksy nadal działają, i kosztuje to `O(1)`. Umieszczenie 10 w korzeniu wymagałoby najpierw miejsca dla 9, a posortowane miejsce przesunęłoby wielu pacjentów, co kosztuje `O(n)`. Nowy pacjent może stać za nisko, a naprawia to potem `siftUp`."
+    },
+    "first-swap-partner": {
+      "prompt": "Nowy pacjent 10 stoi na końcu rzędu, pod indeksem 7, a jego rodzic jest lżejszy. Wskaż pacjenta, z którym 10 zamienia się najpierw.",
+      "explanation": "10 zamienia się z 3, pacjentem pod indeksem 3. Rodzic indeksu 7 jest pod `(7 - 1) >> 1`, czyli pod 3. Nie przeskakuje do korzenia, bo jedna zamiana przesuwa pacjenta dokładnie o jeden poziom w górę, i nie zamienia się z następną większą wartością, bo kopiec zważa tylko na rodzica."
+    },
+    "row-after-the-climb": {
+      "prompt": "10 stoi teraz pod indeksem 3 i nadal jest cięższy od swojego rodzica. Ułóż rząd tak, jak stoi po zakończeniu `siftUp`.",
+      "explanation": "Rząd kończy jako `10 9 8 7 5 2 6 3`. Najpierw 10 zamienia się z 7 pod indeksem 1, co daje `9 10 8 7 ...`. Potem 10 zamienia się z 9 w korzeniu. Tak więc 7 schodzi pod indeks 3, a 9 pod indeks 1, a pozostali pacjenci zostają tam, gdzie byli."
+    },
+    "what-fills-the-hole": {
+      "prompt": "Pielęgniarka zabiera pacjenta z korzenia i zostaje tam dziura. Który ruch ją wypełnia tak, żeby drzewo zachowało kształt?",
+      "options": {
+        "last-to-root": "Ostatni pacjent w rzędzie przechodzi do korzenia, bo rząd pozostaje bez dziur, a tylko jeden pacjent stoi nie na swoim miejscu",
+        "shift-left": "Każdy pacjent przesuwa się w rzędzie o jedno miejsce w lewo, bo dziura musi się zamknąć",
+        "second-most-severe": "Pacjent 9, następny najcięższy, jest wyszukiwany w rzędzie i przenoszony do korzenia, bo jest następny w kolejce",
+        "two-heaps": "Korzeń zostaje pusty, a każde dziecko działa jako korzeń własnego kopca, bo drzewo ma teraz dwie części"
+      },
+      "explanation": "Ostatni pacjent w rzędzie przechodzi do korzenia. Rząd traci ostatnią komórkę, więc nie powstaje dziura, a drzewo zachowuje kształt i tylko jeden pacjent, 3, stoi nie na swoim miejscu. Przesunięcie wszystkich w lewo zepsułoby każde połączenie rodzica z dzieckiem, szukanie pacjenta 9 kosztuje `O(n)`, a dwa osobne kopce nie miałyby jednego najpilniejszego pacjenta. Ruch kosztuje `O(1)`, a porządek naprawia potem `siftDown`."
+    },
+    "child-to-swap-with": {
+      "prompt": "W korzeniu jest teraz 3, a jego dzieci to 9 i 8. Wskaż pacjenta, z którym 3 się zamienia.",
+      "explanation": "3 zamienia się z 9, cięższym dzieckiem. Wtedy 9 zostaje rodzicem 3 i 8 i jest co najmniej tak ciężkie jak oba. Zamiana z 8 zostawiłaby 9 pod 8, które jest lżejsze od 9, i reguła nadal byłaby złamana."
+    },
+    "cost-of-heapify": {
+      "prompt": "`heapify` opuszcza każdego rodzica raz, od ostatniego rodzica do korzenia, a jedno opuszczenie może zająć do `log n` zamian. Ile kosztuje całe budowanie dla `n` pacjentów?",
+      "options": {
+        "linear": "`O(n)`, bo większość pacjentów stoi blisko dołu i opada tylko o poziom lub dwa, a tylko korzeń może opaść przez całą wysokość",
+        "n-log-n": "`O(n log n)`, bo około `n / 2` rodziców zajmuje każdy do `log n` zamian",
+        "log-n": "`O(log n)`, bo naprawdę rusza się tylko korzeń, a pozostali pacjenci zostają na miejscu",
+        "n-squared": "`O(n²)`, bo każdego pacjenta może trzeba porównać z każdym innym"
+      },
+      "explanation": "Kosztuje `O(n)`. Około połowa pacjentów to liście i nie wymaga pracy, ćwierć może opaść o poziom, jedna ósma o dwa poziomy i tak dalej. Suma `n / 4 + 2n / 8 + 3n / 16 + ...` zostaje poniżej `n`. Ograniczenie `O(n log n)` jest prawdziwe, ale nieostre, bo każdemu rodzicowi liczy całą wysokość, a tak daleko może opaść tylko korzeń."
+    }
+  },
+  "terms": {
+    "heap": {
+      "term": "heap",
+      "gloss": "kopiec: drzewo, w którym każdy element jest co najmniej tak pilny jak jego dzieci, więc najpilniejszy element jest w korzeniu; zwykle zapisany w tablicy, gdzie rodzic indeksu `i` jest pod `(i - 1) >> 1`."
+    },
+    "priority-queue": {
+      "term": "priority queue",
+      "gloss": "kolejka priorytetowa: zbiór, który dodaje elementy i zawsze wydaje najpierw najpilniejszy; kopiec robi jedno i drugie w czasie `O(log n)`."
+    },
+    "heapify": {
+      "term": "heapify",
+      "gloss": "budowanie kopca: zamiana nieuporządkowanej tablicy w kopiec przez opuszczenie każdego rodzica, od ostatniego do korzenia, w czasie `O(n)`."
+    }
+  },
+  "exercise": {
+    "title": "k najpilniejszych pacjentów",
+    "task": "Napisz `mostUrgent`, która przyjmuje `severities`, tablicę liczb określających ciężkość, i liczbę `k`, a zwraca `k` najwyższych ciężkości, od najcięższej. Jeśli `k` jest większe niż tablica, zwróć wszystkie ciężkości, a jeśli `k` wynosi 0 albo tablica jest pusta, zwróć pustą tablicę. `severities` nie wolno zmieniać. Posortowanie wszystkiego działa, ale kopiec o rozmiarze `k` robi to w `O(n log k)`.",
+    "hints": [
+      "Nie potrzebujesz wszystkich pacjentów po kolei, tylko `k` najlepszych dotąd widzianych. Który z tych `k` pacjentów wypada pierwszy, gdy pojawi się lepszy?",
+      "Trzymaj kopiec z co najwyżej `k` ciężkościami i z najlżejszą na górze, więc korzeń jest pacjentem do pokonania. Nowy pacjent się liczy tylko wtedy, gdy jest cięższy od korzenia. Wtedy zastępuje korzeń, a kopiec się naprawia.",
+      "Napisz `siftUp` do dodawania, gdy kopiec nie jest jeszcze pełny, i `siftDown` do zastępowania korzenia, używając `(i - 1) >> 1`, `2i + 1` i `2i + 2`. Na końcu kopiec trzyma `k` najlepszych, a wyjmowanie korzenia po kolei daje ich od najlżejszego, więc wypełniaj wynik od końca."
+    ]
+  }
+}

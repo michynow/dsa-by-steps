@@ -2,6 +2,7 @@ import { err, ok } from '../result';
 import {
   dropElementReferences,
   expectKind,
+  findStructure,
   isArray,
   replaceStructure,
   requireElement,
@@ -9,12 +10,13 @@ import {
   unknownElement,
 } from './scene-access';
 import type { EventOf, Reduction } from './scene-access';
-import type { Scene } from './types';
+import { swapTreeValues } from './tree-events';
+import type { Scene, Structure } from './types';
 
-export function applySwap(scene: Scene, event: EventOf<'swap'>): Reduction {
-  const array = expectKind(scene, event, event.structureId, isArray);
-  if (!array.ok) return array;
-  const { cells } = array.value;
+type ArrayStructure = Extract<Structure, { kind: 'array' }>;
+
+function swapCells(scene: Scene, event: EventOf<'swap'>, array: ArrayStructure): Reduction {
+  const { cells } = array;
   const cellA = cells.find((cell) => cell.id === event.a);
   if (cellA === undefined) return unknownElement(event, event.structureId, event.a);
   const cellB = cells.find((cell) => cell.id === event.b);
@@ -24,7 +26,28 @@ export function applySwap(scene: Scene, event: EventOf<'swap'>): Reduction {
     if (cell.id === event.b) return cellA;
     return cell;
   });
-  return ok(replaceStructure(scene, { ...array.value, cells: swapped }));
+  return ok(replaceStructure(scene, { ...array, cells: swapped }));
+}
+
+export function applySwap(scene: Scene, event: EventOf<'swap'>): Reduction {
+  const found = findStructure(scene, event, event.structureId);
+  if (!found.ok) return found;
+  switch (found.value.kind) {
+    case 'array':
+      return swapCells(scene, event, found.value);
+    case 'tree':
+      return swapTreeValues(scene, event, found.value);
+    case 'linked-list':
+    case 'stack':
+    case 'queue':
+    case 'hash-map':
+      return err({
+        code: 'wrong-kind',
+        event,
+        structureId: event.structureId,
+        actual: found.value.kind,
+      });
+  }
 }
 
 export function applyInsertCell(scene: Scene, event: EventOf<'insert-cell'>): Reduction {

@@ -1,0 +1,179 @@
+{
+  "title": "Binary search trees",
+  "story": {
+    "title": "Shelving books by call number",
+    "summary": "A library shelves its books by call number, and readers keep asking for a book, donating a new one or taking one away. Scanning the whole shelf for every request is too slow, so you arrange the books as a tree where every comparison tells you which half to ignore."
+  },
+  "uses": [
+    {
+      "title": "Ordered maps and sets",
+      "body": "Java's `TreeMap` and `TreeSet` and C++ `std::map` and `std::set` are built on balanced search trees. They keep keys sorted, look one up in `O(log n)`, and answer questions such as the next larger key."
+    },
+    {
+      "title": "Range queries",
+      "body": "A search tree finds every key between two bounds by locating the first one and then reading in order. Database indexes use a close relative, the B-tree, to answer \"all orders from March\" without scanning the table."
+    },
+    {
+      "title": "Sorted data with frequent changes",
+      "body": "A scoreboard or an event calendar that must stay sorted while items are added and removed can use a search tree. Each change costs `O(log n)`, where re-sorting an array after every change costs far more."
+    },
+    {
+      "title": "Closest-match lookups",
+      "body": "Because a search walks past the neighbours of a missing key, it is easy to ask for the nearest smaller or larger key. Schedulers and routing tables use this to find the next free slot or the closest address block."
+    }
+  ],
+  "whenNot": "A plain binary search tree has no protection against sorted input: inserting already-sorted keys makes a chain, and every operation then takes `O(n)`. Real libraries use a self-balancing tree for that reason. If you only need lookups by exact key, a hash map is simpler and usually faster, and if the data barely changes, a sorted array with binary search has less overhead and reads memory in order.",
+  "outcomes": {
+    "state-the-ordering-rule": "State the ordering rule of a binary search tree and check a tree against it",
+    "trace-search-and-insert": "Trace a search and an insert from the root down to the place where they end",
+    "delete-in-all-three-cases": "Delete a node that is a leaf, has one child, or has two children",
+    "read-sorted-order": "Read the keys in sorted order with an in-order traversal",
+    "state-the-cost": "State why search, insert and delete take `O(h)` and when the height `h` is `n`"
+  },
+  "steps": {
+    "overview": {
+      "title": "A tree that keeps its books in order",
+      "caption": "A [[binary-search-tree]] is a tree where every node has at most two children, and the numbers are arranged by one rule: everything on the left of a node is smaller, and everything on the right is larger. The drawing shows a finished example: 20 stands at the top, with 10 on its left and 30 on its right."
+    },
+    "the-problem": {
+      "title": "Find a book without scanning the shelf",
+      "caption": "The library keeps seven books, each with a call number, on this shelf. To find one book you could check every number, which is too slow for a library with a million books. The rule is the same at every node: all books in its left [[subtree]] have smaller numbers, and all books in its right subtree have larger ones.",
+      "keyIdea": "Every node splits the books below it: smaller ones on the left, larger ones on the right."
+    },
+    "search-walks-down": {
+      "title": "Search: walk down and compare",
+      "caption": "You look for the book 60. The `walk` pointer starts at the root 50, and 60 is larger than 50, so the book can only be in the right subtree. The whole left side, with 20, 30 and 40, is ignored without looking at it.",
+      "keyIdea": "Each comparison discards one whole side of the tree."
+    },
+    "search-finds-it": {
+      "title": "Search: the book is found",
+      "caption": "At 70 the book 60 is smaller, so the search goes left and reaches 60. That is three comparisons for a shelf of seven books, one for each row of the tree. A search for a number that is not on the shelf ends the same way, at an empty place where that book would have to hang."
+    },
+    "insert-a-book": {
+      "title": "Insert: the new book lands at a leaf",
+      "caption": "The library receives the book 75. The walk starts at the root and compares as in a search: right of 50, right of 70, and left of 80, where the place is empty. The new node hangs there as a leaf, and no other book moves.",
+      "keyIdea": "An insert is a search that ends at an empty place, where the new node is attached."
+    },
+    "read-in-order": {
+      "title": "Reading the shelf in sorted order",
+      "caption": "Visit the left subtree, then the node itself, then the right subtree, and do the same in every subtree. This is an [[in-order-traversal]], and it reads the books as 20, 30, 40, 50, 60, 70, 75, 80, already in sorted order. That is the ordering rule seen from the side.",
+      "keyIdea": "An in-order traversal of a search tree visits the keys in sorted order."
+    },
+    "delete-a-leaf": {
+      "title": "Delete: a leaf",
+      "caption": "A reader takes the book 20, which has no books below it. It is a leaf, so you cut the link from its parent 30 and nothing else changes. Every other book is still on the correct side of every node."
+    },
+    "delete-one-child": {
+      "title": "Delete: a node with one child",
+      "caption": "Now the book 80 is withdrawn, and it has one child, 75. The parent 70 takes 75 directly in the place of 80, using `set-child`. The book 75 was already larger than 70 and smaller than everything above, so the ordering rule still holds.",
+      "keyIdea": "A node with one child is removed by linking its parent straight to that child."
+    },
+    "delete-two-children": {
+      "title": "Delete: a node with two children",
+      "caption": "Next the root 50 is withdrawn, and it has two children, so neither can simply take its place. The [[in-order-successor]] is the next book in sorted order: go right once, then left as far as possible, which ends at 60. It is the smallest number on the right side, so it is larger than everything on the left."
+    },
+    "copy-the-successor": {
+      "title": "Delete: copy the successor, then remove it",
+      "caption": "The root gets the successor's number with `set-value`, and then the old node 60 is removed. That node is a leaf, so it is an easy case. The shelf is again a valid search tree, with 60 at the top.",
+      "keyIdea": "To delete a node with two children, copy its in-order successor's value into it and then remove the successor."
+    },
+    "sorted-donations": {
+      "title": "The shape depends on the order of inserts",
+      "caption": "Now a donor brings the books 10, 20, 30, 40 and 50, in that order. Each new book is larger than all the books already there, so it goes right every time. The tree becomes a chain with the same shape as a linked list.",
+      "keyIdea": "Search, insert and delete take `O(h)`, where `h` is the height, and sorted inserts make `h` equal to `n`."
+    },
+    "validate-preview": {
+      "title": "Next up: is this shelf valid?",
+      "caption": "In Practice you write `isValidShelf`, which takes the root of a tree and says whether it obeys the ordering rule. In this tree the book 60 is larger than its parent 30, but it hangs in the left subtree of 50, so the tree is not valid. Checking parents alone misses that, so pass a range down: every node must fit between the bounds set by its ancestors, in `O(n)`."
+    },
+    "where-you-meet-it": {
+      "title": "Where you will meet it",
+      "caption": "Here is where you meet search trees outside this library. The note under them says when to pick something else."
+    }
+  },
+  "checks": {
+    "next-node-in-the-search": {
+      "prompt": "You look for the book 60, and the first comparison is with the root 50. Select the node you compare with next.",
+      "explanation": "The next node is 70. The number 60 is larger than 50, so the book can only be in the right subtree, and the right child of 50 is 70. The left child 30 would lead to books smaller than 50, where 60 cannot be."
+    },
+    "search-cost-in-a-fuller-shelf": {
+      "prompt": "The search for 60 compared 3 books on a shelf of 7, a tree with three full rows. A shelf of 15 books has the same full shape with one more row. At most how many books does a search compare there?",
+      "options": {
+        "four-rows": "Four, because each comparison moves down one row and the tree now has four rows",
+        "half-the-books": "Eight, because each comparison discards the smaller half, so about half of the books remain to be checked",
+        "every-book": "Fifteen, because a search may have to look at every book before it finds the right one",
+        "still-three": "Three, because the number of comparisons does not depend on the number of books"
+      },
+      "explanation": "At most four. A search takes one comparison per row, and doubling the books adds only one row. Eight and fifteen treat the search as if it still scanned the shelf, and three ignores that a taller tree has a longer path."
+    },
+    "where-the-new-book-hangs": {
+      "prompt": "A new book numbered 75 arrives. Compare it with each node from the root down, going left or right, until you reach an empty place. Select the node the new book will hang under.",
+      "explanation": "It hangs under 80. The number 75 is larger than 50 and larger than 70, so it goes right twice, and at 80 it is smaller, so it would go left. That place is empty. Hanging it under 60 would put 75 on the left of 70, where only smaller numbers belong."
+    },
+    "books-in-shelf-order": {
+      "prompt": "The shelf now holds eight books. Arrange the nodes in the order an in-order traversal visits them: the left subtree first, then the node itself, then the right subtree.",
+      "explanation": "The order is `20 30 40 50 60 70 75 80`, the sorted order. In the right subtree of 50 the traversal first visits 60, which is the left subtree of 70, then 70 itself, and then its right subtree, where 75 comes before 80 because 75 hangs on the left of 80. Reading the root first would give a different order, `50 30 20 ...`, which is not sorted."
+    },
+    "removing-a-leaf": {
+      "prompt": "The book 20 has no books below it, and a reader takes it away. What does the tree need so that the other books can still be found?",
+      "options": {
+        "cut-the-link": "Cut the link from its parent 30 and change nothing else, because no book below it can lose its place",
+        "promote-a-neighbour": "Move another book into its place, because a removed node always leaves a gap that has to be filled",
+        "copy-and-remove-parent": "Copy 20 into its parent 30 and remove 30, because a node is deleted by merging it with its parent",
+        "rebuild-the-shelf": "Rebuild the shelf from the remaining books, because the ordering rule is broken by any removal"
+      },
+      "explanation": "Cutting the link is enough. A leaf has no subtree that depends on it, so the other books keep their sides of every node. The other options handle a case that does not exist here: a gap to fill, a subtree to reattach or a broken rule."
+    },
+    "removing-a-book-with-one-child": {
+      "prompt": "The book 80 is withdrawn, and 75 hangs below it. Which change removes 80 and keeps every other book findable?",
+      "options": {
+        "link-parent-to-child": "Make 70 point to 75 in the place of 80, because 75 already belongs on that side of 70 and of everything above",
+        "remove-both": "Remove 75 together with 80, because a book cannot stay when the node above it is removed",
+        "leave-a-gap": "Leave an empty place where 80 was and keep 75 below it, because the child can stay where it is",
+        "promote-to-root": "Make 75 the root of the shelf, because a child that loses its parent moves to the top"
+      },
+      "explanation": "70 points straight to 75. The child was already in the right subtree of 70, so it is larger than 70 and smaller than every ancestor's bound, and it fits the place of 80. Removing both loses a book that is still in the library, and a gap would disconnect 75 from the tree so a search could not reach it."
+    },
+    "which-book-takes-the-place": {
+      "prompt": "The root 50 has two children and is withdrawn. Some book from the shelf will take its place. Select the book that follows 50 in sorted order.",
+      "explanation": "The book is 60. The books left are 30, 40, 50, 60, 70 and 75, and the one after 50 in sorted order is 60. It is the smallest on the right side, so it is larger than everything on the left of the root and smaller than everything else on the right. Choosing 70 would leave 60 in the right subtree of the new root, where it is smaller than the root."
+    },
+    "search-in-a-chain": {
+      "prompt": "The books 10, 20, 30, 40 and 50 were inserted in that order. A reader asks for 50. How many books does a search compare, and how does that grow for `n` sorted books?",
+      "options": {
+        "every-book": "All five, because the tree is a chain, so a search takes `O(n)` and the tree is no better than a list",
+        "half-the-books": "About half of them, because each comparison discards the smaller half of the books",
+        "log-n": "About `log n`, because it is still a search tree and every comparison removes one side",
+        "one-look": "One, because the books are sorted and 50 is the largest, so it is found at once"
+      },
+      "explanation": "All five, so `O(n)`. Every node has only a right child, so each comparison discards no books on the left, and the walk passes every book. The halving that gives `O(log n)` needs both sides to hold books, which depends on the shape the inserts produced."
+    }
+  },
+  "terms": {
+    "binary-search-tree": {
+      "term": "binary search tree",
+      "gloss": "A tree where every node has at most two children and everything in its left subtree is smaller than the node and everything in its right subtree is larger. Search, insert and delete take `O(h)`, where `h` is the height."
+    },
+    "subtree": {
+      "term": "subtree",
+      "gloss": "A node together with everything below it. Every node of a tree is the root of its own subtree."
+    },
+    "in-order-traversal": {
+      "term": "in-order traversal",
+      "gloss": "Visiting a tree by going through the left subtree, then the node, then the right subtree. On a search tree it visits the keys in sorted order, in `O(n)` time."
+    },
+    "in-order-successor": {
+      "term": "in-order successor",
+      "gloss": "The node that follows a given node in an in-order traversal, that is, the next larger key. For a node with a right subtree it is the leftmost node of that subtree."
+    }
+  },
+  "exercise": {
+    "title": "Is this shelf valid?",
+    "task": "Write `isValidShelf`, which takes the `root` of a tree of call numbers, or `null` for an empty shelf, and returns `true` when the tree is a valid [[binary-search-tree]]: every number in a node's left [[subtree]] is smaller than the node, and every number in its right subtree is larger. A call number may appear only once, so equal numbers make the shelf invalid. An empty shelf is valid. Comparing each node only with its parent is not enough, and comparing every node with its whole subtree is too slow for a shelf of a million books. A single pass of `O(n)` is possible.",
+    "hints": [
+      "A book can be larger than its parent and still be in the wrong place, if it hangs in the left subtree of an ancestor that is smaller than it. So looking at a node and its children is not enough.",
+      "Think of each node as having to fit a range: every number must be larger than some lower bound and smaller than some upper bound, both set by its ancestors. At the root there are no bounds yet.",
+      "Walk down the tree and pass the range along. When you go left, the upper bound becomes the current node's number, and when you go right, the lower bound becomes it. A node outside its range makes the whole shelf invalid, and an empty place is always valid."
+    ]
+  }
+}

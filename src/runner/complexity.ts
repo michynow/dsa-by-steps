@@ -2,7 +2,7 @@ import type { ComplexityTest, InputGenerator, Result, ShapedValue, TestOutcome }
 import { assertNever, err, ok, timeBudgetFloorMs } from '@/domain';
 import { callTimed, erroredOutcome, loadFunction } from './execute';
 import { intrinsics } from './intrinsics';
-import { ListNode, shapedEqual, toArgument } from './values';
+import { ListNode, TreeNode, balancedTreeRange, shapedEqual, toArgument } from './values';
 
 export interface ReferenceTiming {
   readonly ms: number;
@@ -27,6 +27,8 @@ function generateInput(generator: InputGenerator): ShapedValue {
       return { shape: 'value', value: Array.from({ length: generator.size }, (_, i) => i) };
     case 'linked-list-range':
       return { shape: 'linked-list', value: Array.from({ length: generator.size }, (_, i) => i) };
+    case 'binary-tree-range':
+      return { shape: 'binary-tree', value: balancedTreeRange(generator.size) };
     case 'repeat-string':
       return { shape: 'value', value: generator.unit.repeat(generator.size) };
     case 'string-range':
@@ -40,7 +42,8 @@ function generateInput(generator: InputGenerator): ShapedValue {
 }
 
 function shapeOfResult(result: unknown): ShapedValue['shape'] {
-  return result instanceof ListNode ? 'linked-list' : 'value';
+  if (result instanceof ListNode) return 'linked-list';
+  return result instanceof TreeNode ? 'binary-tree' : 'value';
 }
 
 export function measureComplexity(input: ComplexityInput): Result<TestOutcome, string> {

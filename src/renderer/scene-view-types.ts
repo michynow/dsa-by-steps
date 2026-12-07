@@ -9,6 +9,8 @@ export interface SceneLabels {
   readonly front: string;
   readonly back: string;
   readonly nullLink: string;
+  readonly root: string;
+  readonly children: string;
   readonly empty: string;
   readonly bucket: string;
   readonly index: string;

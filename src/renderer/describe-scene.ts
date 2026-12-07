@@ -67,10 +67,35 @@ function describeBuckets(context: Context, structure: Extract<Structure, { kind:
   return buckets.join('; ');
 }
 
+function describeTreeNode(
+  context: Context,
+  structure: Extract<Structure, { kind: 'tree' }>,
+  box: ElementBox,
+): string {
+  const { labels, layout } = context;
+  const labelById = new Map(layout.elements.map((other) => [other.ref.elementId, other.label]));
+  const node = structure.nodes.find((candidate) => candidate.id === box.ref.elementId);
+  const children = (node?.children ?? []).map((id) =>
+    id === null ? labels.nullLink : (labelById.get(id) ?? labels.nullLink),
+  );
+  const head = describeElement(context, box, 0);
+  const prefix = structure.root === box.ref.elementId ? `${labels.root} ` : '';
+  const tail = children.some((child) => child !== labels.nullLink)
+    ? `, ${labels.children}: ${children.join(', ')}`
+    : '';
+  return `${prefix}${head}${tail}`;
+}
+
+function describeTree(context: Context, structure: Extract<Structure, { kind: 'tree' }>): string {
+  const parts = context.layout.elements.map((box) => describeTreeNode(context, structure, box));
+  return parts.length === 0 ? context.labels.empty : parts.join('; ');
+}
+
 function describeStructure(context: Context): string {
   const { structure, labels } = context;
   const name = labels.structure[structure.kind];
   if (structure.kind === 'hash-map') return `${name}: ${describeBuckets(context, structure)}`;
+  if (structure.kind === 'tree') return `${name}: ${describeTree(context, structure)}`;
   const parts = describeSequence(context);
   return `${name}: ${parts.length === 0 ? labels.empty : parts.join(', ')}`;
 }

@@ -1,0 +1,179 @@
+{
+  "title": "Drzewa poszukiwań binarnych",
+  "story": {
+    "title": "Ustawianie książek według sygnatury",
+    "summary": "Biblioteka ustawia książki według sygnatury, a czytelnicy ciągle pytają o książkę, przynoszą nową albo coś zabierają. Przeglądanie całej półki przy każdej prośbie jest za wolne, więc układasz książki w drzewo, w którym każde porównanie mówi, którą połowę można pominąć."
+  },
+  "uses": [
+    {
+      "title": "Uporządkowane mapy i zbiory",
+      "body": "`TreeMap` i `TreeSet` w Javie oraz `std::map` i `std::set` w C++ są zbudowane na zrównoważonych drzewach poszukiwań. Trzymają klucze posortowane, znajdują klucz w czasie `O(log n)` i odpowiadają na pytania w rodzaju: jaki jest następny większy klucz."
+    },
+    {
+      "title": "Zapytania o zakres",
+      "body": "Drzewo poszukiwań znajduje wszystkie klucze między dwiema granicami: odnajduje pierwszy, a potem czyta po kolei. Indeksy baz danych używają bliskiego krewnego, B-drzewa, żeby odpowiedzieć na pytanie „wszystkie zamówienia od marca” bez przeglądania całej tabeli."
+    },
+    {
+      "title": "Posortowane dane, które często się zmieniają",
+      "body": "Tabela wyników albo kalendarz wydarzeń, który ma zostać posortowany mimo dodawania i usuwania pozycji, może używać drzewa poszukiwań. Każda zmiana kosztuje `O(log n)`, a ponowne sortowanie tablicy po każdej zmianie kosztuje znacznie więcej."
+    },
+    {
+      "title": "Wyszukiwanie najbliższego klucza",
+      "body": "Ponieważ wyszukiwanie mija sąsiadów brakującego klucza, łatwo zapytać o najbliższy mniejszy lub większy klucz. Planery zadań i tablice routingu używają tego do znajdowania następnego wolnego miejsca albo najbliższego bloku adresów."
+    }
+  ],
+  "whenNot": "Zwykłe drzewo poszukiwań nie ma żadnej ochrony przed posortowanymi danymi: wstawianie kluczy już posortowanych tworzy łańcuch i każda operacja zajmuje wtedy `O(n)`. Prawdziwe biblioteki z tego powodu używają drzew samorównoważących się. Jeśli potrzebujesz tylko wyszukiwania po dokładnym kluczu, mapa haszująca jest prostsza i zwykle szybsza, a jeśli dane prawie się nie zmieniają, posortowana tablica z wyszukiwaniem binarnym ma mniejszy narzut i czyta pamięć po kolei.",
+  "outcomes": {
+    "state-the-ordering-rule": "Podać regułę uporządkowania drzewa poszukiwań i sprawdzić drzewo pod jej kątem",
+    "trace-search-and-insert": "Prześledzić wyszukiwanie i wstawianie od korzenia do miejsca, w którym się kończą",
+    "delete-in-all-three-cases": "Usunąć węzeł, który jest liściem, ma jedno dziecko albo dwoje dzieci",
+    "read-sorted-order": "Odczytać klucze w posortowanej kolejności przejściem in-order",
+    "state-the-cost": "Wyjaśnić, dlaczego wyszukiwanie, wstawianie i usuwanie zajmują `O(h)` i kiedy wysokość `h` wynosi `n`"
+  },
+  "steps": {
+    "overview": {
+      "title": "Drzewo, które trzyma książki w porządku",
+      "caption": "[[binary-search-tree]] (binarne drzewo poszukiwań) to drzewo, w którym każdy węzeł ma najwyżej dwoje dzieci, a liczby układa jedna reguła: wszystko na lewo od węzła jest mniejsze, a wszystko na prawo większe. Rysunek pokazuje gotowy przykład: 20 stoi na górze, z 10 po lewej i 30 po prawej."
+    },
+    "the-problem": {
+      "title": "Znajdź książkę bez przeglądania półki",
+      "caption": "Biblioteka trzyma na tej półce siedem książek, każda ma sygnaturę. Aby znaleźć jedną, można sprawdzić każdy numer, ale to za wolne dla biblioteki z milionem książek. Reguła jest taka sama w każdym węźle: wszystkie książki w jego lewym [[subtree]] (poddrzewie) mają mniejsze numery, a wszystkie w prawym poddrzewie większe.",
+      "keyIdea": "Każdy węzeł dzieli książki pod sobą: mniejsze na lewo, większe na prawo."
+    },
+    "search-walks-down": {
+      "title": "Wyszukiwanie: schodzisz w dół i porównujesz",
+      "caption": "Szukasz książki 60. Wskaźnik `walk` startuje w korzeniu 50, a 60 jest większe od 50, więc książka może być tylko w prawym poddrzewie. Cała lewa strona, z 20, 30 i 40, jest pomijana bez zaglądania do niej.",
+      "keyIdea": "Każde porównanie odrzuca jedną całą stronę drzewa."
+    },
+    "search-finds-it": {
+      "title": "Wyszukiwanie: książka znaleziona",
+      "caption": "W 70 książka 60 jest mniejsza, więc wyszukiwanie idzie w lewo i dochodzi do 60. To trzy porównania na półce z siedmioma książkami, po jednym na każdy rząd drzewa. Wyszukiwanie numeru, którego nie ma na półce, kończy się tak samo, w pustym miejscu, w którym ta książka musiałaby wisieć."
+    },
+    "insert-a-book": {
+      "title": "Wstawianie: nowa książka ląduje w liściu",
+      "caption": "Biblioteka dostaje książkę 75. Wskaźnik startuje w korzeniu i porównuje jak przy wyszukiwaniu: w prawo od 50, w prawo od 70 i w lewo od 80, gdzie miejsce jest puste. Nowy węzeł zawisa tam jako liść i żadna inna książka się nie rusza.",
+      "keyIdea": "Wstawianie to wyszukiwanie, które kończy się w pustym miejscu, gdzie przyczepia się nowy węzeł."
+    },
+    "read-in-order": {
+      "title": "Odczyt półki w posortowanej kolejności",
+      "caption": "Odwiedź lewe poddrzewo, potem sam węzeł, potem prawe poddrzewo i zrób to samo w każdym poddrzewie. To [[in-order-traversal]] (przejście in-order) i odczytuje książki jako 20, 30, 40, 50, 60, 70, 75, 80, czyli już posortowane. To ta sama reguła uporządkowania, oglądana z boku.",
+      "keyIdea": "Przejście in-order drzewa poszukiwań odwiedza klucze w posortowanej kolejności."
+    },
+    "delete-a-leaf": {
+      "title": "Usuwanie: liść",
+      "caption": "Czytelnik zabiera książkę 20, pod którą nie ma żadnych książek. To liść, więc wystarczy odciąć jego połączenie z rodzicem 30 i nic innego się nie zmienia. Każda inna książka nadal stoi po właściwej stronie każdego węzła."
+    },
+    "delete-one-child": {
+      "title": "Usuwanie: węzeł z jednym dzieckiem",
+      "caption": "Teraz książka 80 zostaje wycofana i ma jedno dziecko, 75. Rodzic 70 przejmuje 75 bezpośrednio w miejsce 80, za pomocą `set-child`. Książka 75 była już większa od 70 i mniejsza od wszystkiego wyżej, więc reguła uporządkowania nadal obowiązuje.",
+      "keyIdea": "Węzeł z jednym dzieckiem usuwa się, łącząc jego rodzica bezpośrednio z tym dzieckiem."
+    },
+    "delete-two-children": {
+      "title": "Usuwanie: węzeł z dwojgiem dzieci",
+      "caption": "Teraz wycofywany jest korzeń 50, który ma dwoje dzieci, więc żadne nie może po prostu zająć jego miejsca. [[in-order-successor]] (następnik in-order) to następna książka w posortowanej kolejności: idziesz raz w prawo, a potem w lewo, tak daleko, jak się da, i kończysz w 60. To najmniejszy numer po prawej stronie, więc jest większy od wszystkiego po lewej."
+    },
+    "copy-the-successor": {
+      "title": "Usuwanie: skopiuj następnika, potem go usuń",
+      "caption": "Korzeń dostaje numer następnika przez `set-value`, a potem stary węzeł 60 zostaje usunięty. Ten węzeł jest liściem, więc to łatwy przypadek. Półka znów jest poprawnym drzewem poszukiwań, z 60 na górze.",
+      "keyIdea": "Aby usunąć węzeł z dwojgiem dzieci, skopiuj do niego wartość jego następnika in-order, a potem usuń następnika."
+    },
+    "sorted-donations": {
+      "title": "Kształt zależy od kolejności wstawiania",
+      "caption": "Teraz darczyńca przynosi książki 10, 20, 30, 40 i 50, w tej kolejności. Każda nowa książka jest większa od wszystkich, które już są, więc za każdym razem idzie w prawo. Drzewo staje się łańcuchem o takim samym kształcie jak lista powiązana.",
+      "keyIdea": "Wyszukiwanie, wstawianie i usuwanie zajmują `O(h)`, gdzie `h` to wysokość, a posortowane wstawianie sprawia, że `h` jest równe `n`."
+    },
+    "validate-preview": {
+      "title": "Następny krok: czy ta półka jest poprawna?",
+      "caption": "W Practice piszesz `isValidShelf`, która przyjmuje korzeń drzewa i mówi, czy spełnia ono regułę uporządkowania. W tym drzewie książka 60 jest większa od swojego rodzica 30, ale wisi w lewym poddrzewie 50, więc drzewo nie jest poprawne. Sprawdzanie samych rodziców tego nie wychwyci, więc przekazuj w dół zakres: każdy węzeł musi mieścić się między granicami ustalonymi przez jego przodków, w czasie `O(n)`."
+    },
+    "where-you-meet-it": {
+      "title": "Gdzie to spotkasz",
+      "caption": "Tu spotkasz drzewa poszukiwań poza tą biblioteką. Uwaga pod nimi mówi, kiedy wybrać coś innego."
+    }
+  },
+  "checks": {
+    "next-node-in-the-search": {
+      "prompt": "Szukasz książki 60, a pierwsze porównanie jest z korzeniem 50. Zaznacz węzeł, z którym porównasz dalej.",
+      "explanation": "Następny jest węzeł 70. Liczba 60 jest większa od 50, więc książka może być tylko w prawym poddrzewie, a prawe dziecko 50 to 70. Lewe dziecko 30 prowadziłoby do książek mniejszych od 50, gdzie 60 nie może być."
+    },
+    "search-cost-in-a-fuller-shelf": {
+      "prompt": "Wyszukiwanie 60 porównało 3 książki na półce z 7, czyli w drzewie z trzema pełnymi rzędami. Półka z 15 książkami ma taki sam pełny kształt z jednym rzędem więcej. Ile najwyżej książek porówna tam wyszukiwanie?",
+      "options": {
+        "four-rows": "Cztery, bo każde porównanie schodzi o jeden rząd w dół, a drzewo ma teraz cztery rzędy",
+        "half-the-books": "Osiem, bo każde porównanie odrzuca mniejszą połowę, więc do sprawdzenia zostaje mniej więcej połowa książek",
+        "every-book": "Piętnaście, bo wyszukiwanie może musieć obejrzeć każdą książkę, zanim znajdzie właściwą",
+        "still-three": "Trzy, bo liczba porównań nie zależy od liczby książek"
+      },
+      "explanation": "Najwyżej cztery. Wyszukiwanie wykonuje jedno porównanie na rząd, a podwojenie liczby książek dodaje tylko jeden rząd. Osiem i piętnaście traktują wyszukiwanie tak, jakby nadal przeglądało półkę, a trzy pomija to, że wyższe drzewo ma dłuższą ścieżkę."
+    },
+    "where-the-new-book-hangs": {
+      "prompt": "Przychodzi nowa książka o numerze 75. Porównuj ją z każdym węzłem od korzenia w dół, idąc w lewo lub w prawo, aż dojdziesz do pustego miejsca. Zaznacz węzeł, pod którym zawiśnie nowa książka.",
+      "explanation": "Zawiśnie pod 80. Liczba 75 jest większa od 50 i większa od 70, więc dwa razy idzie w prawo, a w 80 jest mniejsza, więc poszłaby w lewo. To miejsce jest puste. Zawieszenie pod 60 postawiłoby 75 na lewo od 70, gdzie należą tylko mniejsze numery."
+    },
+    "books-in-shelf-order": {
+      "prompt": "Na półce jest teraz osiem książek. Ułóż węzły w kolejności, w jakiej odwiedza je przejście in-order: najpierw lewe poddrzewo, potem sam węzeł, potem prawe poddrzewo.",
+      "explanation": "Kolejność to `20 30 40 50 60 70 75 80`, czyli posortowana. W prawym poddrzewie 50 przejście odwiedza najpierw 60, czyli lewe poddrzewo 70, potem samo 70, a potem jego prawe poddrzewo, gdzie 75 jest przed 80, bo 75 wisi po lewej od 80. Odczytanie korzenia na początku dałoby inną kolejność, `50 30 20 ...`, która nie jest posortowana."
+    },
+    "removing-a-leaf": {
+      "prompt": "Pod książką 20 nie ma żadnych książek i czytelnik ją zabiera. Czego potrzebuje drzewo, żeby pozostałe książki dało się nadal znaleźć?",
+      "options": {
+        "cut-the-link": "Odciąć połączenie z rodzicem 30 i nic więcej nie zmieniać, bo żadna książka pod nią nie traci miejsca",
+        "promote-a-neighbour": "Przenieść inną książkę na jej miejsce, bo usunięty węzeł zawsze zostawia lukę, którą trzeba wypełnić",
+        "copy-and-remove-parent": "Skopiować 20 do rodzica 30 i usunąć 30, bo węzeł usuwa się, łącząc go z rodzicem",
+        "rebuild-the-shelf": "Zbudować półkę od nowa z pozostałych książek, bo każde usunięcie łamie regułę uporządkowania"
+      },
+      "explanation": "Wystarczy odciąć połączenie. Liść nie ma poddrzewa, które od niego zależy, więc pozostałe książki zachowują swoje strony każdego węzła. Pozostałe opcje dotyczą przypadków, których tu nie ma: luki do wypełnienia, poddrzewa do ponownego przyczepienia albo złamanej reguły."
+    },
+    "removing-a-book-with-one-child": {
+      "prompt": "Książka 80 zostaje wycofana, a pod nią wisi 75. Jaka zmiana usuwa 80 i pozwala nadal znaleźć każdą inną książkę?",
+      "options": {
+        "link-parent-to-child": "Skierować 70 na 75 w miejsce 80, bo 75 już należy do tej strony 70 i wszystkiego wyżej",
+        "remove-both": "Usunąć 75 razem z 80, bo książka nie może zostać, gdy węzeł nad nią znika",
+        "leave-a-gap": "Zostawić puste miejsce po 80 i trzymać 75 pod nim, bo dziecko może zostać tam, gdzie jest",
+        "promote-to-root": "Zrobić z 75 korzeń półki, bo dziecko, które traci rodzica, przechodzi na samą górę"
+      },
+      "explanation": "70 wskazuje bezpośrednio na 75. Dziecko było już w prawym poddrzewie 70, więc jest większe od 70 i mieści się w granicach wszystkich przodków, a więc pasuje na miejsce 80. Usunięcie obu gubi książkę, która nadal jest w bibliotece, a luka odcięłaby 75 od drzewa, więc wyszukiwanie nie mogłoby do niej dojść."
+    },
+    "which-book-takes-the-place": {
+      "prompt": "Korzeń 50 ma dwoje dzieci i zostaje wycofany. Jakaś książka z półki zajmie jego miejsce. Zaznacz książkę, która następuje po 50 w posortowanej kolejności.",
+      "explanation": "To książka 60. Zostały książki 30, 40, 50, 60, 70 i 75, a po 50 w posortowanej kolejności jest 60. To najmniejsza po prawej stronie, więc jest większa od wszystkiego po lewej od korzenia i mniejsza od całej reszty po prawej. Wybranie 70 zostawiłoby 60 w prawym poddrzewie nowego korzenia, gdzie jest mniejsze od korzenia."
+    },
+    "search-in-a-chain": {
+      "prompt": "Książki 10, 20, 30, 40 i 50 wstawiono w tej kolejności. Czytelnik pyta o 50. Ile książek porówna wyszukiwanie i jak to rośnie dla `n` posortowanych książek?",
+      "options": {
+        "every-book": "Wszystkie pięć, bo drzewo jest łańcuchem, więc wyszukiwanie zajmuje `O(n)` i drzewo nie jest lepsze od listy",
+        "half-the-books": "Mniej więcej połowę, bo każde porównanie odrzuca mniejszą połowę książek",
+        "log-n": "Około `log n`, bo to nadal drzewo poszukiwań i każde porównanie odrzuca jedną stronę",
+        "one-look": "Jedną, bo książki są posortowane, a 50 jest największa, więc od razu ją znajdziesz"
+      },
+      "explanation": "Wszystkie pięć, czyli `O(n)`. Każdy węzeł ma tylko prawe dziecko, więc żadne porównanie nie odrzuca książek po lewej, a ścieżka mija każdą książkę. Podział na pół, który daje `O(log n)`, wymaga książek po obu stronach, a to zależy od kształtu, jaki dało wstawianie."
+    }
+  },
+  "terms": {
+    "binary-search-tree": {
+      "term": "binary search tree",
+      "gloss": "binarne drzewo poszukiwań: drzewo, w którym każdy węzeł ma najwyżej dwoje dzieci, a wszystko w jego lewym poddrzewie jest mniejsze od węzła, wszystko w prawym większe. Wyszukiwanie, wstawianie i usuwanie zajmują `O(h)`, gdzie `h` to wysokość."
+    },
+    "subtree": {
+      "term": "subtree",
+      "gloss": "poddrzewo: węzeł razem ze wszystkim, co jest pod nim. Każdy węzeł drzewa jest korzeniem własnego poddrzewa."
+    },
+    "in-order-traversal": {
+      "term": "in-order traversal",
+      "gloss": "przejście in-order: odwiedzanie drzewa przez lewe poddrzewo, potem węzeł, potem prawe poddrzewo. W drzewie poszukiwań odwiedza klucze w posortowanej kolejności, w czasie `O(n)`."
+    },
+    "in-order-successor": {
+      "term": "in-order successor",
+      "gloss": "następnik in-order: węzeł, który następuje po danym w przejściu in-order, czyli następny większy klucz. Dla węzła z prawym poddrzewem to skrajnie lewy węzeł tego poddrzewa."
+    }
+  },
+  "exercise": {
+    "title": "Czy ta półka jest poprawna?",
+    "task": "Napisz `isValidShelf`, która przyjmuje `root` drzewa sygnatur, albo `null` dla pustej półki, i zwraca `true`, gdy drzewo jest poprawnym [[binary-search-tree]]: każdy numer w lewym [[subtree]] węzła jest mniejszy od węzła, a każdy numer w prawym poddrzewie większy. Sygnatura może wystąpić tylko raz, więc równe numery czynią półkę niepoprawną. Pusta półka jest poprawna. Porównywanie każdego węzła tylko z rodzicem nie wystarcza, a porównywanie każdego węzła z całym jego poddrzewem jest za wolne dla półki z milionem książek. Możliwy jest jeden przebieg w czasie `O(n)`.",
+    "hints": [
+      "Książka może być większa od swojego rodzica i mimo to stać w złym miejscu, jeśli wisi w lewym poddrzewie przodka, który jest od niej mniejszy. Samo patrzenie na węzeł i jego dzieci nie wystarcza.",
+      "Pomyśl, że każdy węzeł musi mieścić się w zakresie: każdy numer musi być większy od jakiejś dolnej granicy i mniejszy od jakiejś górnej, obie ustalone przez przodków. W korzeniu nie ma jeszcze granic.",
+      "Idź w dół drzewa i przekazuj zakres. Gdy idziesz w lewo, górną granicą staje się numer bieżącego węzła, a gdy w prawo, dolną. Węzeł poza zakresem czyni całą półkę niepoprawną, a puste miejsce jest zawsze poprawne."
+    ]
+  }
+}

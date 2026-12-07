@@ -57,6 +57,7 @@
       "linked-list": "Lista powiązana",
       "stack": "Stos",
       "queue": "Kolejka",
+      "tree": "Drzewo",
       "hash-map": "Mapa haszująca"
     },
     "tone": {
@@ -70,6 +71,8 @@
     "front": "początek",
     "back": "koniec",
     "nullLink": "null",
+    "root": "korzeń",
+    "children": "dzieci",
     "empty": "pusty",
     "bucket": "Kubełek",
     "index": "Indeks"

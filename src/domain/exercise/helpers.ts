@@ -56,7 +56,7 @@ function hasExactKeys(value: object): boolean {
 }
 
 function isShapeName(shape: unknown): shape is ShapedValue['shape'] {
-  return shape === 'value' || shape === 'linked-list';
+  return shape === 'value' || shape === 'linked-list' || shape === 'binary-tree';
 }
 
 export function isShapedValue(value: unknown): value is ShapedValue {

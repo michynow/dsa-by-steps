@@ -56,6 +56,14 @@ _Avoid_: Article, appendix, extra
 A drawable data structure instance: array, linked list, stack, queue, hash map, tree, heap, or graph.
 _Avoid_: Diagram, model, shape
 
+**Tree**:
+A Structure of Tree Nodes with one optional root, where each Tree Node has ordered child slots and at most one parent.
+_Avoid_: Hierarchy, graph
+
+**Tree Node**:
+An element of a Tree holding a value and its child slots, where an empty slot is null so a lone right child stays on the right.
+_Avoid_: Vertex, leaf (a leaf is a Tree Node with no children)
+
 **Scene**:
 The full visual state of one or more Structures at a single Step, including highlights and pointers.
 _Avoid_: Snapshot, frame, state
