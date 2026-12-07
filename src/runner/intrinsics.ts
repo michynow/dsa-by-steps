@@ -5,7 +5,7 @@ export const intrinsics = Object.freeze({
   objectPrototype: Object.prototype,
   isArray: Array.isArray,
   isFinite: Number.isFinite,
-  clone: structuredClone,
+  clone: structuredClone.bind(globalThis),
   now: performance.now.bind(performance),
   apply: Reflect.apply,
   stringify: JSON.stringify,
